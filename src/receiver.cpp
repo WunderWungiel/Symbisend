@@ -1030,19 +1030,22 @@ QString Receiver::safeRelativePath(const QString &fileName)
 }
 
 // path or, if it exists already, "name (2).ext", "name (3).ext", ... A number the name ends in
-// is replaced, not added to, and the extension of a numbered name is lowercased, like the
-// official app.
+// is replaced, not added to, like the official app (withCount()). The extension keeps its case
+// ("Photo (2).JPG") and a leading dot belongs to the name (".bashrc (2)"), as in LocalSend 1.19.
 QString Receiver::uniquePath(const QString &path)
 {
     if (!QFileInfo(path).exists())
         return path;
     const QFileInfo fi(path);
     const QString dir = fi.absolutePath() + QLatin1Char('/');
-    QString base = fi.completeBaseName();
+    const QString fileName = fi.fileName();
+    const int dot = fileName.lastIndexOf(QLatin1Char('.'));
+    QString base = dot > 0 ? fileName.left(dot) : fileName;
+    const QString extension = dot > 0 ? fileName.mid(dot + 1) : QString();
     QRegExp numbered(QLatin1String("(.*)\\s\\([0-9]+\\)"));
     if (numbered.exactMatch(base))
         base = numbered.cap(1);
-    const QString suffix = fi.suffix().isEmpty() ? QString() : QLatin1Char('.') + fi.suffix().toLower();
+    const QString suffix = extension.isEmpty() ? QString() : QLatin1Char('.') + extension;
     for (int i = 2; ; ++i) {
         const QString candidate = dir + base + QString::fromLatin1(" (%1)").arg(i) + suffix;
         if (!QFileInfo(candidate).exists())
