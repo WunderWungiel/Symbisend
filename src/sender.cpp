@@ -414,8 +414,10 @@ void Sender::postPrepare()
     body.insert(QLatin1String("files"), files);
 
     QUrl u = url(QLatin1String("prepare-upload"));
+    // Fully percent-encoded: Qt 4's addQueryItem() leaves '+' as is, which
+    // receivers decode as a space (LocalSend 1.19 #3493).
     if (!m_pin.isEmpty())
-        u.addQueryItem(QLatin1String("pin"), m_pin);
+        u.addEncodedQueryItem("pin", QUrl::toPercentEncoding(m_pin));
     m_pinSent = !m_pin.isEmpty();
     QNetworkRequest request(u);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QLatin1String("application/json"));
