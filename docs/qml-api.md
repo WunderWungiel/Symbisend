@@ -224,7 +224,8 @@ Methods:
   are added per folder; if there are more, the rest is left out and signal
   `folderTruncated(folder, maxFiles)` is emitted (`folder` is the native path; the Send
   page shows a note)
-- `addText(text)` — a text message; `""` is ignored
+- `addText(text)` — a text message; `""` is ignored. Sent alone and up to 16 KB (UTF-8) it is
+  shown by the receiver; otherwise it is sent as a `.txt` file
 - `setText(index, text)` — edit a text item; `""` removes it
 - `remove(index)`, `clear()`
 - `formatSize(bytes)` → string, e.g. `formatSize(1300000)` = `1.2 MB`
@@ -414,7 +415,9 @@ times the sender gave, like the official app (Symbian files only have the first)
 - The offer: `fileCount` (int), `totalSize` (number, bytes). Once accepted they count only
   the files taken. For the single files, see `receiveFiles`.
 - `isMessage` (bool), `message` (string) — the offer is a single text message (like the
-  official app: one `text/*` file with a preview). It is never saved as a file. It goes to
+  official app: one `text/*` file with a preview of at most 16 KB). It is never saved as a
+  file. A longer preview (older senders) makes it an ordinary file offer, `isMessage` false,
+  but like a message it is never accepted by `quickSave` or `receiveViaLinkAutoAccept`. It goes to
   `history` when it arrives, in state `request`; `accept()` then only tells the sender it
   was shown (204) and goes straight to `finished`. Both stay set after `cancelled`, so the
   message can stay on screen when the sender withdraws it.

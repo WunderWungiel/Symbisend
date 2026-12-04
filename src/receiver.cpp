@@ -53,6 +53,9 @@ static const int kMaxPinAttempts = 3;
 static const int kDrainTimeoutMs = 5000;
 // Uploads of one file, for a sender retrying after a checksum mismatch.
 static const int kMaxUploadAttempts = 3;
+// Like the official app (maxMessagePreviewBytes): a longer text preview isn't
+// shown as a message, it is received as a .txt file. Same as in sender.cpp.
+static const int kMaxMessagePreviewBytes = 16 * 1024;
 
 static const char *kRoutePrefix = "/api/localsend/v2/";
 
@@ -74,6 +77,7 @@ Receiver::Receiver(HttpServer *server, Settings *settings, NetworkManager *netwo
       m_peerHttps(false),
       m_peerPort(0),
       m_totalSize(0),
+      m_isMessageRequest(false),
       m_isMessage(false),
       m_pendingRequest(0),
       m_toGallery(false),
@@ -370,10 +374,18 @@ HttpResponse Receiver::prepareUpload(const HttpRequest &request)
         return HttpResponse::message(400, QLatin1String("No valid files"));
     }
     // Like the official app: a single text with its content as preview is a
-    // message, shown instead of saved.
-    m_isMessage = m_files.size() == 1
+    // message request, never accepted without asking. Up to 16 KB it is a
+    // message, shown instead of saved; a longer one (older senders put any
+    // text in the preview) would freeze the phone laying it out, so it is
+    // received as a file.
+    m_isMessageRequest = m_files.size() == 1
             && m_files.first().fileType.startsWith(QLatin1String("text/"))
             && !m_files.first().preview.isEmpty();
+    m_isMessage = m_isMessageRequest
+            && m_files.first().preview.toUtf8().size() <= kMaxMessagePreviewBytes;
+    if (m_isMessageRequest && !m_isMessage)
+        qDebug() << "Receiver: message preview over" << kMaxMessagePreviewBytes
+                 << "bytes - receiving it as a file";
 
     QStringList names;
     QList<qint64> sizes;
@@ -399,7 +411,7 @@ HttpResponse Receiver::prepareUpload(const HttpRequest &request)
         qDebug() << "Receiver: quick save - accepting at once";
         return startSession();
     }
-    if (viaLink && m_settings->receiveViaLinkAutoAccept() && !m_isMessage) {
+    if (viaLink && m_settings->receiveViaLinkAutoAccept() && !m_isMessageRequest) {
         qDebug() << "Receiver: receive via link with auto accept - accepting at once";
         return startSession();
     }
@@ -482,7 +494,7 @@ void Receiver::decline()
 // Whether quick save takes this offer without asking.
 bool Receiver::quickSaves() const
 {
-    if (m_isMessage)
+    if (m_isMessageRequest)
         return false;
     if (m_settings->quickSave())
         return true;
@@ -952,6 +964,7 @@ void Receiver::reset()
     m_files.clear();
     m_fileIndex.clear();
     m_totalSize = 0;
+    m_isMessageRequest = false;
     m_isMessage = false;
     m_sessionId.clear();
     m_folder.clear();

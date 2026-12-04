@@ -38,6 +38,9 @@ static const int kMaxFailuresListed = 3;
 static const int kMaxUploadAttempts = 3;
 // Read and hashed in one go. Small enough not to freeze the UI on the phone.
 static const qint64 kHashChunkBytes = 256 * 1024;
+// Like the official app (maxMessagePreviewBytes): a longer text goes without
+// a preview, as a .txt file. Same as in receiver.cpp.
+static const int kMaxMessagePreviewBytes = 16 * 1024;
 
 Sender::Sender(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
                SelectionModel *selection, NetworkManager *network, Discovery *discovery,
@@ -394,8 +397,9 @@ void Sender::postPrepare()
         if (f.path.isEmpty()) {
             m.insert(QLatin1String("fileType"), QLatin1String("text/plain"));
             // Like the official app: only a lone text is a message, shown by
-            // the receiver (which answers 204). With other items it is a file.
-            if (m_files.size() == 1)
+            // the receiver (which answers 204). With other items, or over
+            // 16 KB, it is a file.
+            if (m_files.size() == 1 && f.size <= kMaxMessagePreviewBytes)
                 m.insert(QLatin1String("preview"), f.text);
         } else {
             m.insert(QLatin1String("fileType"), mimeType(f.fileName));

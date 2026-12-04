@@ -255,7 +255,8 @@ private:
     QList<InFile> m_files;
     QHash<QString, int> m_fileIndex;  // file id -> index into m_files
     qint64 m_totalSize;
-    bool m_isMessage;
+    bool m_isMessageRequest; // a single text with a preview, of any size
+    bool m_isMessage;        // ... and small enough to be shown
     quint32 m_pendingRequest;         // the prepare-upload waiting for the user, 0 if none
     QString m_sessionId;
     QString m_folder;                 // Qt separators, set when the offer arrives
