@@ -127,6 +127,7 @@ signals:
 
 private slots:
     void onPrepareFinished();
+    void onLatePrepareFinished();
     void onUploadProgress(qint64 sent, qint64 total);
     void onUploadFinished();
     void onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors);
@@ -137,6 +138,8 @@ private slots:
 
 private:
     QString certificateError() const;
+    void keepLatePrepareAnswer();
+    void cancelLateSession(QNetworkReply *reply);
 
     enum FileStatus { Queued, Done, Failed };
     struct OutFile {

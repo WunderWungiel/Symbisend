@@ -680,10 +680,13 @@ void Sender::onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors)
     // LocalSend uses self-signed certificates. Like the official app, every
     // request is pinned to the certificate of the device that was found: its
     // fingerprint is that certificate's hash.
+    // A request of a cancelled send carries its own device's fingerprint.
+    const QVariant pinned = reply->property("fingerprint");
     QString why;
-    if (!ClientIdentity::acceptPeer(errors, m_peer.fingerprint, &why)) {
+    if (!ClientIdentity::acceptPeer(errors, pinned.isValid() ? pinned.toString() : m_peer.fingerprint, &why)) {
         qWarning() << "Sender: certificate of" << reply->url().host() << "rejected:" << why;
-        m_certRejected = true;
+        if (!pinned.isValid())
+            m_certRejected = true;
         return; // the handshake fails, nothing is sent
     }
     reply->ignoreSslErrors();
@@ -747,6 +750,8 @@ void Sender::cancel()
     if (!isBusy())
         return;
     qDebug() << "Sender: cancelled by the user (state" << m_state + ")";
+    if (m_state == QLatin1String("waiting"))
+        keepLatePrepareAnswer();
     dropReply();
     sendCancel();
     finishCancelled("sender");
@@ -776,6 +781,61 @@ void Sender::dropReply()
     if (reply->error() == QNetworkReply::NoError && !reply->isFinished())
         reply->abort();
     reply->deleteLater();
+}
+
+// Like LocalSend 1.19 (#3730): cancelled while prepare-upload was being
+// answered. If the receiver has answered already (its status is in), it may
+// have opened a session that nothing would upload to: instead of aborting the
+// request, let the answer arrive and cancel that session. Otherwise the
+// request is aborted, which closes the receiver's dialog.
+void Sender::keepLatePrepareAnswer()
+{
+    if (!m_reply || !m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid())
+        return;
+    QNetworkReply *reply = m_reply;
+    m_reply = 0;
+    disconnect(reply, 0, this, 0);
+    // The next send may already go to another device: keep this one's.
+    reply->setProperty("fingerprint", m_peer.protocol == QLatin1String("https")
+                                      ? m_peer.fingerprint : QString());
+    reply->setProperty("cancelUrl", url(QLatin1String("cancel")));
+    if (reply->isFinished())
+        cancelLateSession(reply);
+    else
+        connect(reply, SIGNAL(finished()), this, SLOT(onLatePrepareFinished()));
+}
+
+void Sender::onLatePrepareFinished()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    if (reply)
+        cancelLateSession(reply);
+}
+
+void Sender::cancelLateSession(QNetworkReply *reply)
+{
+    reply->deleteLater();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 200) {
+        qDebug() << "Sender: late prepare-upload answer" << status << "- no session to cancel";
+        return;
+    }
+    const QString fingerprint = reply->property("fingerprint").toString();
+    if (!fingerprint.isEmpty() && ClientIdentity::peerFingerprint(reply) != fingerprint.toUpper()) {
+        qWarning() << "Sender: late prepare-upload answer from the wrong certificate - ignored";
+        return;
+    }
+    bool ok = false;
+    const QVariantMap map = Json::parseObject(reply->readAll(), &ok);
+    const QString sessionId = map.value(QLatin1String("sessionId")).toString();
+    if (!ok || sessionId.isEmpty())
+        return;
+    QUrl u = reply->property("cancelUrl").toUrl();
+    u.addEncodedQueryItem("sessionId", QUrl::toPercentEncoding(sessionId));
+    qDebug() << "Sender: the receiver accepted after we cancelled - cancelling session" << sessionId;
+    QNetworkReply *cancel = m_nam->post(QNetworkRequest(u), QByteArray());
+    cancel->setProperty("fingerprint", fingerprint); // for onSslErrors()
+    connect(cancel, SIGNAL(finished()), cancel, SLOT(deleteLater()));
 }
 
 // Tells the receiver to close the session. Fire and forget.
