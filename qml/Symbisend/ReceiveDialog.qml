@@ -205,7 +205,8 @@ Dialog {
             spacing: platformStyle.paddingSmall
 
             // Like the official app: only for senders on https, whose
-            // fingerprint is their certificate's hash.
+            // fingerprint is their certificate's hash (an anonymous sender,
+            // a browser on "Receive via link", has none).
             ToolButton {
                 width: root.offerActionWidth
                 platformInverted: root.platformInverted
@@ -213,7 +214,7 @@ Dialog {
                             : root.platformInverted ? "images/verified-user-inverted.svg"
                                                     : "images/verified-user.svg"
                 text: i18n.t("deviceDetailsPage.verify") + i18n.rev
-                enabled: receiver.peerHttps
+                enabled: receiver.peerHttps && receiver.peerFingerprint !== ""
                 onClicked: verifyDialog.openFor(receiver.peerFingerprint)
             }
             ToolButton {

@@ -18,7 +18,7 @@ class TlsServerConfig;
 
 struct HttpRequest
 {
-    HttpRequest() : id(0) {}
+    HttpRequest() : id(0), secure(false) {}
     // Identifies the request for HttpServer::respond()/drop(). Not the
     // connection: the next request on a kept-alive one has a new id.
     quint32 id;
@@ -28,11 +28,20 @@ struct HttpRequest
     QHash<QByteArray, QByteArray> headers; // lower-case names
     QByteArray body;   // empty for streamed bodies
     QHostAddress remoteAddress;
+    // Whether the request came over https.
+    bool secure;
     // https: the SHA-256 (uppercase hex) of the client's certificate, which
     // TLS has proven it holds; over https this, not the fingerprint in a
     // JSON body, is the client's identity. Empty for http, or for a client
     // without a certificate (browsers, while not required).
     QString peerFingerprint;
+
+    // Like the official app's sender_fingerprint: the fingerprint that
+    // identifies the client, given the one it claims in its body. Over https
+    // the certificate's hash; over http the claimed one (nothing to check it
+    // against); over https without a certificate "": the client is anonymous
+    // and must never pass for a known device.
+    QString senderFingerprint(const QString &claimed) const;
 
     // Percent-decoded value of a query parameter ("" if missing). present, if
     // given, tells a missing parameter from an empty one.

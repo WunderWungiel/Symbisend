@@ -407,8 +407,9 @@ times the sender gave, like the official app (Symbian files only have the first)
 - The sender: `peerAlias` (a favourite goes by the name given to it, in `history` too),
   `peerDeviceModel` (system, e.g. `Windows`), `peerDeviceType`
   (`mobile`, `desktop`, ...), `peerFingerprint` (over https the SHA-256 of the sender's
-  client certificate, which TLS has proven; the fingerprint it claims only over http or
-  from a browser), `peerIp`, `peerVersion` (strings),
+  client certificate, which TLS has proven; the fingerprint it claims only over http;
+  empty for an anonymous sender, one without a certificate over https such as a browser
+  on "Receive via link", which is never a favourite), `peerIp`, `peerVersion` (strings),
   `peerHttps` (bool: the sender announced https; the official app offers Verify only then)
 - The offer: `fileCount` (int), `totalSize` (number, bytes). Once accepted they count only
   the files taken. For the single files, see `receiveFiles`.

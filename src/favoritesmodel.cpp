@@ -149,7 +149,8 @@ bool FavoritesModel::find(const QString &fingerprint, Favorite *out) const
 
 QString FavoritesModel::alias(const QString &fingerprint) const
 {
-    const int row = indexOf(fingerprint);
+    // An anonymous sender (no fingerprint) is never a favourite.
+    const int row = fingerprint.isEmpty() ? -1 : indexOf(fingerprint);
     return row >= 0 ? m_favorites.at(row).alias : QString();
 }
 

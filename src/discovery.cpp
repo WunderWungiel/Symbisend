@@ -963,10 +963,13 @@ HttpResponse Discovery::handleRequest(const HttpRequest &request)
             return response;
         }
         const QString claimed = map.value(QLatin1String("fingerprint")).toString();
-        if (!request.peerFingerprint.isEmpty() && claimed.toUpper() != request.peerFingerprint) {
-            // Like the official app: answered, but not stored.
+        const QString proven = request.senderFingerprint(claimed);
+        if (proven.isEmpty() || claimed.toUpper() != proven.toUpper()) {
+            // Like the official app: answered, but not stored. Over https the
+            // claim must be the client certificate's hash; a client without a
+            // certificate (only while "Receive via link" runs) proves nothing.
             qWarning() << "Discovery: ignoring register from" << request.remoteAddress.toString()
-                       << "- claimed fingerprint does not match the client certificate";
+                       << "- claimed fingerprint is not proven by a client certificate";
         } else if (claimed != m_device->fingerprint()) {
             m_peers->upsert(PeerModel::peerFromMap(map, request.remoteAddress.toString(),
                                                    m_settings->port(), QLatin1String("https"),

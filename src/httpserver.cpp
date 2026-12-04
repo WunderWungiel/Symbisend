@@ -37,6 +37,13 @@ static const int kProbeTimeoutMs = 3000;
 // that gave up. The official app's register request does so after 500 ms.
 static const int kHandshakeGapMs = 20;
 
+QString HttpRequest::senderFingerprint(const QString &claimed) const
+{
+    if (!peerFingerprint.isEmpty())
+        return peerFingerprint;
+    return secure ? QString() : claimed;
+}
+
 QString HttpRequest::queryValue(const QString &key, bool *present) const
 {
     if (present)
@@ -468,6 +475,7 @@ bool HttpServer::parseHeaders(Connection *c)
     HttpRequest &req = c->request;
     req.id = c->id;
     req.remoteAddress = c->socket->peerAddress();
+    req.secure = c->tls != 0;
     req.peerFingerprint = c->tls ? c->tls->peerFingerprint() : QString();
     QList<QByteArray> lines = c->buffer.left(headerEnd).split('\n');
     c->buffer.remove(0, headerEnd + 4);

@@ -305,6 +305,16 @@ HttpResponse Receiver::prepareUpload(const HttpRequest &request)
         qWarning() << "Receiver: invalid prepare-upload from" << request.remoteAddress.toString();
         return HttpResponse::message(400, QLatin1String("Invalid body"));
     }
+    // Like the official app: a sender with a client certificate must claim
+    // that certificate's fingerprint, so that its info can't pass itself off
+    // as another device's.
+    const QString claimedFingerprint = info.value(QLatin1String("fingerprint")).toString();
+    const QString senderFingerprint = request.senderFingerprint(claimedFingerprint);
+    if (!request.peerFingerprint.isEmpty() && claimedFingerprint.toUpper() != request.peerFingerprint) {
+        qWarning() << "Receiver: prepare-upload from" << request.remoteAddress.toString()
+                   << "refused - claimed fingerprint does not match the client certificate";
+        return HttpResponse::message(403, QLatin1String("Fingerprint does not match the client certificate"));
+    }
     const QString alias = info.value(QLatin1String("alias")).toString();
     if (isBusy()) {
         qDebug() << "Receiver: request from" << alias << "refused, busy with" << m_peerAlias;
@@ -316,9 +326,12 @@ HttpResponse Receiver::prepareUpload(const HttpRequest &request)
     m_peerDeviceModel = info.value(QLatin1String("deviceModel")).toString();
     m_peerDeviceType = info.value(QLatin1String("deviceType")).toString();
     // Like the official app: over https the client certificate's hash, which
-    // can't be faked; the claimed one only without it (http, browsers).
-    m_peerFingerprint = !request.peerFingerprint.isEmpty()
-            ? request.peerFingerprint : info.value(QLatin1String("fingerprint")).toString();
+    // can't be faked; the claimed one only over http. Empty for a sender
+    // without a certificate over https (a browser while "Receive via link"
+    // runs): it is anonymous and never a favourite.
+    m_peerFingerprint = senderFingerprint;
+    if (m_peerFingerprint.isEmpty())
+        qDebug() << "Receiver: anonymous sender (https without a client certificate)";
     // Like the official app: a favourite goes by the name given to it, here
     // and in the history.
     const QString favoriteAlias = m_favorites ? m_favorites->alias(m_peerFingerprint) : QString();
@@ -474,7 +487,8 @@ bool Receiver::quickSaves() const
     if (m_settings->quickSave())
         return true;
     // Over https m_peerFingerprint is the sender's certificate hash, so only
-    // the favourite device itself gets in; over http it is what it claims.
+    // the favourite device itself gets in (an anonymous sender has none);
+    // over http it is what it claims.
     return m_settings->quickSaveFromFavorites() && m_favorites
             && m_favorites->contains(m_peerFingerprint);
 }
