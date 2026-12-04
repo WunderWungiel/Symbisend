@@ -30,8 +30,8 @@ Properties: `count` (int).  Methods: `clear()`.
   fingerprint is unknown. `logs` is a list of `{ time, text }`, oldest first, at most 100:
   one entry for every time the device was confirmed (announcement, `/register`, scan
   answer), like LocalSend's device details page. `time` is the local short time
-  (`7:27 PM`), `text` is `Discovered via HTTPS (192.168.1.79)` for the first entry and
-  `Updated via HTTPS (192.168.1.79)` for later ones. Logs are cleared along with the peer
+  (`7:27 PM`), `text` is `Reached us via HTTPS (192.168.1.79)` when the device sent us
+  `/register`, else `Reached via HTTPS (192.168.1.79)` (we reached it). Logs are cleared along with the peer
   (`clear()`, `discovery.refresh()`, going offline).
 - Like in the official app, devices don't expire: one that left stays listed until
   `discovery.refresh()` or going offline.

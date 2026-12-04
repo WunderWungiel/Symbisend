@@ -105,11 +105,11 @@ void PeerModel::upsert(const Peer &peer)
     log.time = QDateTime::currentDateTime();
     log.protocol = peer.protocol;
     log.host = peer.ip;
+    log.inbound = peer.source == QLatin1String("register");
 
     int row = indexOf(peer.fingerprint);
     if (row >= 0) {
         QList<PeerLog> logs = m_peers.at(row).logs;
-        log.discovered = false;
         logs.append(log);
         while (logs.size() > MaxPeerLogs)
             logs.removeFirst();
@@ -123,7 +123,6 @@ void PeerModel::upsert(const Peer &peer)
              << "v" + peer.version << "via" << peer.source;
     beginInsertRows(QModelIndex(), m_peers.size(), m_peers.size());
     m_peers.append(peer);
-    log.discovered = true;
     m_peers.last().logs.clear();
     m_peers.last().logs.append(log);
     endInsertRows();
@@ -189,8 +188,8 @@ QVariantMap PeerModel::peer(const QString &fingerprint) const
         QVariantMap entry;
         entry.insert(QLatin1String("time"), locale.toString(l.time.time(), QLocale::ShortFormat));
         entry.insert(QLatin1String("text"),
-                     I18n::text(l.discovered ? "deviceDetailsPage.logs.discovered"
-                                             : "deviceDetailsPage.logs.updated",
+                     I18n::text(l.inbound ? "deviceDetailsPage.logs.inbound"
+                                          : "deviceDetailsPage.logs.outbound",
                                 I18n::args("protocol", l.protocol.toUpper(), "host", l.host)));
         logs.append(entry);
     }

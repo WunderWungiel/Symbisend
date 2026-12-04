@@ -169,7 +169,8 @@ Page {
                         platformInverted: page.platformInverted
                         width: info.keyWidth
                         color: page.mutedColor
-                        text: i18n.t("deviceDetailsPage.info.address") + i18n.rev
+                        // LocalSend 1.19 dropped its "Address" row for channels.
+                        text: i18n.t("dialogs.addressInput.ip") + i18n.rev
                     }
                     Label {
                         platformInverted: page.platformInverted

@@ -11,12 +11,12 @@
 
 class FavoritesModel;
 
-// One confirmation of a peer (like LocalSend's DeviceLog): the first one
-// discovered it, every later one updated it.
+// One confirmation of a peer (like LocalSend's DeviceLog): we reached it
+// (outbound), or it reached us with /register (inbound).
 struct PeerLog
 {
     QDateTime time;
-    bool discovered;
+    bool inbound;
     QString protocol;      // "http" or "https"
     QString host;          // IP the confirmation came from
 };
