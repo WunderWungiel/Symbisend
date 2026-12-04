@@ -35,7 +35,7 @@ Page {
             id: logo
             property int size: Math.max(48, Math.min(
                 Math.round(page.width * 0.55),
-                page.contentBottom - 3 * platformStyle.paddingLarge - nameLabel.height - identity.spacing))
+                page.contentBottom - 3 * platformStyle.paddingLarge - nameBlock.height - identity.spacing))
 
             anchors.horizontalCenter: parent.horizontalCenter
             width: size
@@ -59,24 +59,43 @@ Page {
             }
         }
 
-        Label {
-            id: nameLabel
-            platformInverted: page.platformInverted
+        // Name and hashtag, close together.
+        Column {
+            id: nameBlock
             anchors.horizontalCenter: parent.horizontalCenter
-            // A fixed width, centred text. Not min(implicitWidth, …): in Qt
-            // Quick 1 a Text with an explicit width reports implicitWidth
-            // from its constrained layout, so a renamed alias kept the old
-            // width and was drawn off-centre (or elided too early).
-            width: page.width - 2 * platformStyle.paddingLarge
-            horizontalAlignment: Text.AlignHCenter
-            // Long names wrap between words (inside a word only if it alone
-            // is too wide), at most two lines, then "…".
-            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            // Big, like the official app (48 px under a 200 px logo).
-            font.pixelSize: 2 * platformStyle.fontSizeLarge
-            text: myDevice.alias
+
+            Label {
+                id: nameLabel
+                platformInverted: page.platformInverted
+                anchors.horizontalCenter: parent.horizontalCenter
+                // A fixed width, centred text. Not min(implicitWidth, …): in Qt
+                // Quick 1 a Text with an explicit width reports implicitWidth
+                // from its constrained layout, so a renamed alias kept the old
+                // width and was drawn off-centre (or elided too early).
+                width: page.width - 2 * platformStyle.paddingLarge
+                horizontalAlignment: Text.AlignHCenter
+                // Long names wrap between words (inside a word only if it alone
+                // is too wide), at most two lines, then "…".
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                // Big, like the official app (48 px under a 200 px logo).
+                font.pixelSize: 2 * platformStyle.fontSizeLarge
+                text: myDevice.alias
+            }
+
+            // Like the official app: our hashtag, the last number of our IP, which
+            // others can type in "Enter address" (AddressDialog); "Offline" while
+            // the server is down.
+            Label {
+                id: hashtagLabel
+                platformInverted: page.platformInverted
+                anchors.horizontalCenter: parent.horizontalCenter
+                font.pixelSize: platformStyle.fontSizeLarge
+                text: discovery.serverRunning && network.localAddress !== ""
+                      ? "#" + network.localAddress.split(".").pop()
+                      : i18n.t("general.offline") + i18n.rev
+            }
         }
     }
 

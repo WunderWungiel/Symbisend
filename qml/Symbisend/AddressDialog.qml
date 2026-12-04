@@ -4,9 +4,12 @@
 import QtQuick 1.1
 import com.nokia.symbian 1.1
 
-// LocalSend's "Enter address": the IP of a device that wasn't found.
-// addressEntered() comes once the dialog is gone, for a valid address only;
-// the text stays for the next time, e.g. to correct a typo.
+// LocalSend's "Enter address": the IP of a device that wasn't found, either
+// whole or, like the official app, as a hashtag: the last number of the IP,
+// the rest being ours ("#79" = 192.168.1.79 while we are 192.168.1.x; the
+// Receive tab shows our own). addressEntered() comes once the dialog is gone,
+// for a valid address only; the text stays for the next time, e.g. to correct
+// a typo.
 CommonDialog {
     id: root
 
@@ -14,17 +17,35 @@ CommonDialog {
 
     // What Confirm left for afterClose; "" = it was invalid.
     property string enteredIp
+    // Hashtag or whole IP; hashtag first, like the official app.
+    property bool hashtag: true
+    // The first three numbers of our IP ("192.168.1"), "" while offline.
+    // Like the official app, whatever the netmask.
+    property string ipPrefix: network.localAddress.split(".").length == 4
+                              ? network.localAddress.split(".").slice(0, 3).join(".") : ""
 
     platformInverted: settings.theme == "light"
     titleText: i18n.t("dialogs.addressInput.title") + i18n.rev
     buttonTexts: [i18n.t("general.cancel") + i18n.rev, i18n.t("general.confirm") + i18n.rev]
+
+    function validNumber(text) {
+        return /^[0-9]{1,3}$/.test(text) && parseInt(text, 10) <= 255
+    }
+
+    // The address typed in, "" if it isn't one.
+    function address(text) {
+        if (!hashtag)
+            return validIp(text) ? text : ""
+        var number = text.replace(/^#\s*/, "")
+        return ipPrefix != "" && validNumber(number) ? ipPrefix + "." + parseInt(number, 10) : ""
+    }
 
     function validIp(text) {
         var parts = text.split(".")
         if (parts.length != 4)
             return false
         for (var i = 0; i < 4; ++i) {
-            if (!/^[0-9]{1,3}$/.test(parts[i]) || parseInt(parts[i], 10) > 255)
+            if (!validNumber(parts[i]))
                 return false
         }
         return true
@@ -56,6 +77,25 @@ CommonDialog {
             }
             spacing: platformStyle.paddingSmall
 
+            // Hashtag / IP Address, like the official ToggleButtons.
+            // ButtonRow checks the clicked button itself (exclusive).
+            ButtonRow {
+                width: parent.width
+                checkedButton: root.hashtag ? hashtagButton : ipButton
+                Button {
+                    id: hashtagButton
+                    platformInverted: root.platformInverted
+                    text: i18n.t("dialogs.addressInput.hashtag") + i18n.rev
+                    onClicked: if (!root.hashtag) { root.hashtag = true; ipField.text = "" }
+                }
+                Button {
+                    id: ipButton
+                    platformInverted: root.platformInverted
+                    text: i18n.t("dialogs.addressInput.ip") + i18n.rev
+                    onClicked: if (root.hashtag) { root.hashtag = false; ipField.text = "" }
+                }
+            }
+
             Item {
                 width: parent.width
                 height: ipField.height
@@ -64,7 +104,7 @@ CommonDialog {
                     id: ipLabel
                     platformInverted: root.platformInverted
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    text: i18n.t("receiveTab.infoBox.ip") + i18n.rev
+                    text: root.hashtag ? "#" : i18n.t("receiveTab.infoBox.ip") + i18n.rev
                 }
                 TextField {
                     id: ipField
@@ -73,7 +113,7 @@ CommonDialog {
                         left: ipLabel.right; right: parent.right
                         leftMargin: platformStyle.paddingMedium
                     }
-                    maximumLength: 15
+                    maximumLength: root.hashtag ? 4 : 15
                     inputMethodHints: Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText
                 }
             }
@@ -83,7 +123,13 @@ CommonDialog {
                 color: platformInverted ? platformStyle.colorNormalMidInverted
                                         : platformStyle.colorNormalMid
                 font.pixelSize: platformStyle.fontSizeSmall
-                text: i18n.t("general.example") + ": 192.168.1.123" + i18n.rev
+                // Like the official app: the example, and for a hashtag the
+                // address it stands for.
+                text: i18n.rev + i18n.t("general.example") + ": "
+                      + (root.hashtag ? "123\n" + i18n.t("dialogs.addressInput.ip") + ": "
+                                        + (root.ipPrefix != "" ? root.ipPrefix : "192.168.1")
+                                        + "." + ipField.text.replace(/^#\s*/, "").replace(/^\s+|\s+$/g, "")
+                                      : (root.ipPrefix != "" ? root.ipPrefix : "192.168.1") + ".123")
             }
         }
     }
@@ -92,8 +138,7 @@ CommonDialog {
         ipField.closeSoftwareInputPanel()
         if (index != 1)
             return
-        var ip = ipField.text.replace(/^\s+|\s+$/g, "")
-        enteredIp = validIp(ip) ? ip : ""
+        enteredIp = address(ipField.text.replace(/^\s+|\s+$/g, ""))
         if (enteredIp == "")
             picker.showInfo(i18n.t("symbisend.general.invalidIp"))
         afterClose.start()

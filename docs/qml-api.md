@@ -376,7 +376,10 @@ checksum mismatch (422) is sent again first, 3 uploads in all.
 
 The Send page calls `send()` when a device is tapped, `sendToAddress()` after
 `AddressDialog.qml`, `sendToFavorite()` when a favourite is tapped on `FavoritesPage.qml`,
-and opens `SendDialog.qml`.
+and opens `SendDialog.qml`. `AddressDialog.qml` takes a whole IP or, like the official app,
+a hashtag: the IP's last number, the first three being ours (`#79` = `192.168.1.79` while
+`network.localAddress` is `192.168.1.x`). The Receive tab shows our own hashtag under our
+name.
 
 ## `receiver` — receiving from other devices
 Our server answers LocalSend v2 `prepare-upload`, `upload` and `cancel` (https or http,
