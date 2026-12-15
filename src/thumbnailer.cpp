@@ -115,7 +115,6 @@ public:
             return false;
         }
         m_loaded = true;
-        qDebug() << "Thumbs: loaded thumbnailmanager.dll";
         return true;
     }
 
@@ -150,7 +149,6 @@ public:
         if (err != KErrNone)
             qWarning() << "Thumbs: cannot set the grid size, error" << err;
         m_manager = manager;
-        qDebug() << "Thumbs: thumbnail service ready";
         return true;
     }
 
@@ -231,9 +229,6 @@ Thumbnailer::Thumbnailer(QObject *parent)
     , m_watchdog(new QTimer(this))
     , m_retryTimer(new QTimer(this))
     , m_pumpScheduled(false)
-    , m_made(0)
-    , m_failed(0)
-    , m_totalMs(0)
 {
     cacheDir();
     m_watchdog->setInterval(KWatchdogMs);
@@ -267,7 +262,6 @@ void Thumbnailer::discardLegacyCache()
         QFile::remove(files.at(i).absoluteFilePath());
     dir.cdUp();
     dir.rmdir(QLatin1String("thumbs"));
-    qDebug() << "Thumbs: removed the old thumbnail cache," << files.size() << "files";
 }
 
 QString Thumbnailer::thumbPathFor(const QString &path)
@@ -320,7 +314,6 @@ void Thumbnailer::clearQueue()
 void Thumbnailer::failed(const QString &path, int edge, int attempt)
 {
     if (attempt + 1 >= KMaxAttempts) {
-        ++m_failed;
         qWarning() << "Thumbs: giving up on" << path << "after" << KMaxAttempts << "tries";
         emit ready(path, QString());
         return;
@@ -342,7 +335,6 @@ void Thumbnailer::retryDue()
     for (int i = m_retry.size() - 1; i >= 0; --i) {
         if (m_retry.at(i).due <= now) {
             const Job job = m_retry.takeAt(i);
-            qDebug() << "Thumbs: trying again (" << (job.attempt + 1) << "of" << KMaxAttempts << ")" << job.path;
             m_queue.prepend(job);
             moved = true;
         }
@@ -377,7 +369,6 @@ void Thumbnailer::pump()
         if (id <= 0) {
             qWarning() << "Thumbs: cannot request" << job.path << "error" << id;
             if (id == -5) { // KErrNotSupported: no service, retrying won't help
-                ++m_failed;
                 emit ready(job.path, QString());
             } else {
                 failed(job.path, job.edge, job.attempt);
@@ -408,22 +399,13 @@ void Thumbnailer::finished(int requestId, const QImage &image, int error)
     if (image.isNull()) {
         qWarning() << "Thumbs: none for" << r.path << "error" << error << "after" << ms << "ms";
     } else {
-        if (m_made == 0)
-            qDebug() << "Thumbs: first thumbnail" << image.width() << "x" << image.height()
-                     << "in" << ms << "ms";
         QImage scaled = image;
         if (scaled.width() > r.edge || scaled.height() > r.edge)
             scaled = scaled.scaled(r.edge, r.edge, Qt::KeepAspectRatio, Qt::SmoothTransformation);
         const QString out = thumbPathFor(r.path);
         if (scaled.save(out, "JPEG", KJpegQuality)) {
             saved = out;
-            ++m_made;
-            m_totalMs += ms;
-            if (m_made % 25 == 0)
-                qDebug() << "Thumbs: made" << m_made << "(avg" << (m_totalMs / m_made)
-                         << "ms), failed" << m_failed;
         } else {
-            ++m_failed;
             qWarning() << "Thumbs: cannot write" << out;
         }
     }

@@ -48,7 +48,6 @@ void Picker::checkClipboard()
     if (has == m_clipboardHasText)
         return;
     m_clipboardHasText = has;
-    qDebug() << "Picker: clipboard" << (has ? "has text" : "is empty");
     emit clipboardHasTextChanged();
 }
 
@@ -64,26 +63,16 @@ void Picker::pickFolder()
 
 QString Picker::clipboardText() const
 {
-    QString text = QApplication::clipboard()->text();
-    if (text.isEmpty()) {
-        qDebug() << "Picker: clipboard is empty";
-    } else {
-        const int kMaxLogged = 1000;
-        qDebug() << "Picker: clipboard text," << text.length() << "chars:"
-                 << (text.length() > kMaxLogged ? text.left(kMaxLogged) + QLatin1String("...") : text);
-    }
-    return text;
+    return QApplication::clipboard()->text();
 }
 
 void Picker::copyText(const QString &text)
 {
-    qDebug() << "Picker: copying" << text.length() << "chars to the clipboard";
     QApplication::clipboard()->setText(text);
 }
 
 void Picker::showInfo(const QString &text)
 {
-    qDebug() << "Picker: info note:" << text;
 #ifdef Q_OS_SYMBIAN
     // Non-waiting note: ExecuteLD() returns at once and the note deletes
     // itself when it times out.
@@ -100,19 +89,14 @@ void Picker::showInfo(const QString &text)
 
 void Picker::reportFiles(const char *what, const QStringList &paths)
 {
-    if (paths.isEmpty()) {
-        qDebug() << "Picker:" << what << "picker cancelled";
+    Q_UNUSED(what);
+    if (paths.isEmpty())
         return;
-    }
-    qDebug() << "Picker: picked" << paths.count() << what << (paths.count() == 1 ? "item" : "items");
-    foreach (const QString &p, paths)
-        qDebug() << "Picker:   " << p;
     emit filesPicked(paths);
 }
 
 void Picker::runFilePicker()
 {
-    qDebug() << "Picker: opening file picker";
     QStringList paths;
 
 #ifdef Q_OS_SYMBIAN
@@ -136,7 +120,6 @@ void Picker::runFilePicker()
 
 void Picker::runFolderPicker()
 {
-    qDebug() << "Picker: opening folder picker";
     QString picked;
 
 #ifdef Q_OS_SYMBIAN
@@ -154,10 +137,7 @@ void Picker::runFolderPicker()
     picked = QFileDialog::getExistingDirectory(0, I18n::text("symbisend.picker.selectFolder"), QDir::homePath());
 #endif
 
-    if (picked.isEmpty()) {
-        qDebug() << "Picker: folder picker cancelled";
+    if (picked.isEmpty())
         return;
-    }
-    qDebug() << "Picker: picked folder" << picked;
     emit folderPicked(picked);
 }

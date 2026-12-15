@@ -6,7 +6,7 @@
 #include "selectionmodel.h"
 #include <QDebug>
 #include <QDir>
-#include <QElapsedTimer>
+
 #include <QFileInfo>
 #include <QHash>
 
@@ -100,10 +100,8 @@ QList<FolderModel::Entry> FolderModel::listDrives()
             continue;
 #endif
         // A memory card slot without a card is listed but can't be read.
-        if (!QDir(path).exists()) {
-            qDebug() << "FolderModel: drive" << path << "not readable, hidden";
+        if (!QDir(path).exists())
             continue;
-        }
         Entry e;
         e.name = letter + QLatin1Char(':');
         e.path = path;
@@ -118,8 +116,6 @@ QList<FolderModel::Entry> FolderModel::listDrives()
 bool FolderModel::load(const QString &folder)
 {
     QList<Entry> entries;
-    QElapsedTimer timer;
-    timer.start();
 
     if (folder.isEmpty()) {
         entries = listDrives();
@@ -150,8 +146,6 @@ bool FolderModel::load(const QString &folder)
     m_entries = entries;
     m_folder = folder;
     endResetModel();
-    qDebug() << "FolderModel: listed" << (folder.isEmpty() ? QString::fromLatin1("drives") : folder)
-             << "-" << entries.size() << "entries in" << timer.elapsed() << "ms";
     emit folderChanged();
     return true;
 }

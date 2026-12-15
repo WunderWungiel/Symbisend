@@ -285,7 +285,6 @@ void Discovery::stopListening()
 
 void Discovery::startServer()
 {
-    qDebug() << "Discovery: server (re)start requested";
     m_serverEnabled = true;
     if (!m_network->isOnline()) {
         // onOnlineChanged() starts it once connected.
@@ -299,7 +298,6 @@ void Discovery::startServer()
 
 void Discovery::stopServer()
 {
-    qDebug() << "Discovery: server stop requested";
     m_serverEnabled = false;
     stopListening();
 }
@@ -324,8 +322,6 @@ void Discovery::onAliasChanged()
 // be called once" - once per request.
 void Discovery::onNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible)
 {
-    qDebug() << "Discovery: network accessible" << int(accessible)
-             << "(" << m_jobs.size() << "request(s) pending)";
     if (accessible == QNetworkAccessManager::NotAccessible && !m_jobs.isEmpty()) {
         qWarning() << "Discovery: network not accessible - stopping scan";
         abortJobs();
@@ -397,10 +393,8 @@ void Discovery::refresh()
         m_network->connectNetwork();
         return;
     }
-    if (m_scanning) {
-        qDebug() << "Discovery: refresh requested while already looking for devices";
+    if (m_scanning)
         return;
-    }
     m_peers->clear();
     // A device that just multicast must be able to come back on the list.
     m_recentReplies.clear();
@@ -415,14 +409,8 @@ void Discovery::refresh()
 // work here.
 void Discovery::discover()
 {
-    if (!m_network->isOnline()) {
-        qDebug() << "Discovery: offline, not looking for devices";
+    if (!m_network->isOnline() || m_scanning)
         return;
-    }
-    if (m_scanning) {
-        qDebug() << "Discovery: already looking for devices";
-        return;
-    }
     m_scanning = true;
     m_confirmed = false;
     m_scanTotal = 0;
@@ -474,10 +462,8 @@ void Discovery::sendAnnouncement()
 {
     // The burst's timers outlive stopServer() and going offline: don't
     // announce a server that isn't there, or write to a dead connection.
-    if (!m_network->isOnline() || !isServerRunning()) {
-        qDebug() << "Discovery: announcement skipped (offline or server stopped)";
+    if (!m_network->isOnline() || !isServerRunning())
         return;
-    }
     sendDatagram(Json::serialize(m_device->toAnnounceMap(true)));
 }
 
@@ -492,11 +478,8 @@ void Discovery::sendDatagram(const QByteArray &data)
 {
     if (!m_udp)
         resetUdpSocket(true);
-    qint64 n = m_udp->writeDatagram(data, QHostAddress(m_multicastGroup), m_device->port());
-    if (n < 0)
+    if (m_udp->writeDatagram(data, QHostAddress(m_multicastGroup), m_device->port()) < 0)
         qWarning() << "Discovery: multicast send failed:" << m_udp->errorString();
-    else
-        qDebug() << "Discovery: multicast message sent (" << n << "bytes)";
 }
 
 // The sending socket's engine is created on the first writeDatagram() and,
@@ -518,10 +501,8 @@ void Discovery::onDatagram(const QByteArray &data, const QHostAddress &sender, q
 {
     // An answer would give a port nobody listens on. Multicast can outlive the
     // server, which may have failed to start or died (see scheduleHeal()).
-    if (!isServerRunning()) {
-        qDebug() << "Discovery: multicast from" << sender.toString() << "not answered, no server";
+    if (!isServerRunning())
         return;
-    }
 
     bool ok = false;
     QVariantMap map = Json::parseObject(data, &ok);
@@ -536,11 +517,8 @@ void Discovery::onDatagram(const QByteArray &data, const QHostAddress &sender, q
     // The official app requires all three. Protocol v1 devices, which we can't
     // exchange files with, send none of them, so they aren't answered or listed.
     if (!map.contains(QLatin1String("version")) || !map.contains(QLatin1String("port"))
-            || !map.contains(QLatin1String("protocol"))) {
-        qDebug() << "Discovery: ignoring multicast without version, port or protocol from"
-                 << sender.toString();
+            || !map.contains(QLatin1String("protocol")))
         return;
-    }
 
     // The announcement carries no IP. If the socket couldn't tell us the
     // sender, use the address we already know for this device, if any.
@@ -566,25 +544,16 @@ void Discovery::onDatagram(const QByteArray &data, const QHostAddress &sender, q
         if (it.next().value().msecsTo(now) >= kAnnounceDedupWindowMs)
             it.remove();
     }
-    if (m_recentReplies.contains(peer.fingerprint)) {
-        qDebug() << "Discovery: repeated multicast from" << peer.alias << "- already answered or in progress";
+    if (m_recentReplies.contains(peer.fingerprint))
         return;
-    }
     m_recentReplies.insert(peer.fingerprint, now);
 
     if (ip.isEmpty()) {
-        if (isAnnounce) {
-            // The spec's fallback: answer by multicast; the peer registers
-            // us from the address it sees.
-            qDebug() << "Discovery: announcement from" << peer.alias
-                     << "with unknown address - replying via multicast";
-            replyViaUdp();
-        }
+        if (isAnnounce)
+            replyViaUdp(); // the spec's fallback: answer by multicast
         return;
     }
     const bool https = peer.protocol == QLatin1String("https");
-    qDebug() << "Discovery:" << (isAnnounce ? "announcement" : "multicast answer") << "from"
-             << peer.alias << peer.ip << "v" + peer.version << "- registering";
     // A UDP answer (not an announcement) is checked the same way, but a
     // failure isn't answered by multicast again.
     startJob(AnnounceReplyJob, peer.ip, peer.port, peer.protocol,
@@ -595,10 +564,8 @@ void Discovery::onDatagram(const QByteArray &data, const QHostAddress &sender, q
 
 void Discovery::scan()
 {
-    if (m_scanning) {
-        qDebug() << "Discovery: scan already running";
+    if (m_scanning)
         return;
-    }
     m_scanning = true;
     emit scanningChanged();
     scanSubnet();
@@ -639,10 +606,6 @@ quint32 Discovery::lookUp(const QString &ip, int port, const QString &expectedFi
     if (++m_nextLookUpId == 0)
         ++m_nextLookUpId; // 0 is not a valid ID
     const quint32 lookupId = m_nextLookUpId;
-    qDebug() << "Discovery: looking up" << ip << "port" << port
-             << (expectedFingerprint.isEmpty() ? QString()
-                                               : QString("expected ") + expectedFingerprint.toUpper())
-             << "(lookup" << lookupId << ")";
     startJob(LookUpJob, ip, port, QLatin1String("https"), expectedFingerprint,
              false, QString(), lookupId);
     return lookupId;
@@ -906,8 +869,6 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
                && !job.timedOut && looksLikePlainHttpServer(error)) {
         // Something answered, but not with TLS: probably a LocalSend instance
         // with encryption disabled. Retry over HTTP with the same lookup ID.
-        qDebug() << "Discovery:" << job.ip << "https failed (" << int(error) << reply->errorString()
-                 << ") - trying http";
         startJob(job.kind, job.ip, job.port, QLatin1String("http"), job.expectedFingerprint,
                  job.udpFallback, job.announcer, job.lookUpId);
         return;
@@ -925,7 +886,6 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
             && error != QNetworkReply::NoError) {
         // The announcing peer told us its protocol, so there is no point in
         // switching it (the official app does not either). Fall back to UDP.
-        qDebug() << "Discovery: HTTP reply to" << job.ip << "failed, replying via UDP";
         replyViaUdp();
     }
 

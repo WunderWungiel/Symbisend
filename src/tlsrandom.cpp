@@ -76,7 +76,6 @@ bool TlsRandom::init()
     if (g_state != NotSeeded)
         return g_state == Seeded;
 
-    qDebug() << "TLS:" << versionString();
 
     mbedtls_entropy_init(&g_entropy);
     mbedtls_ctr_drbg_init(&g_drbg);
@@ -119,7 +118,7 @@ bool TlsRandom::init()
         return false;
     }
     g_state = Seeded;
-    qDebug() << "TLS: random generator seeded";
+
     return true;
 }
 

@@ -112,14 +112,11 @@ bool MulticastReceiver::start(const QHostAddress &group, quint16 port, const QHo
 
     // Non-blocking is only a second line of defence: readPending() checks
     // with select() before every read. On the 808 Open C refuses both ways
-    // (fcntl errno 13, ioctl errno 78), so this is logged at debug level.
+    // (fcntl errno 13, ioctl errno 78); the socket stays blocking.
     int flags = ::fcntl(fd, F_GETFL, 0);
     if (flags < 0 || ::fcntl(fd, F_SETFL, flags | O_NONBLOCK) != 0) {
-        int err = errno;
         int nonBlocking = 1;
-        if (::ioctl(fd, FIONBIO, &nonBlocking) != 0)
-            qDebug() << "Multicast: socket stays blocking (errno" << err << "/" << errno
-                     << "), reads are guarded by select()";
+        ::ioctl(fd, FIONBIO, &nonBlocking);
     }
 
     m_fd = fd;
@@ -160,7 +157,6 @@ void MulticastReceiver::onActivated()
     if (!m_notifierFired) {
         m_notifierFired = true;
         m_fallbackTimer.stop();
-        qDebug() << "Multicast: socket notifier works, fallback poll off";
     }
     if (!readPending())
         readFailed();

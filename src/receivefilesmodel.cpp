@@ -124,7 +124,6 @@ bool ReceiveFilesModel::rename(int row, const QString &input)
     if (!leaf.contains(QLatin1Char('.')) && dot >= 0 && dot < original.size() - 1)
         leaf += QLatin1Char('.') + original.mid(dot + 1).toLower();
     f.name = f.originalName.left(leafStart(f.originalName)) + leaf;
-    qDebug() << "ReceiveFiles:" << f.originalName << "will be saved as" << f.name;
     const QModelIndex i = index(row);
     emit dataChanged(i, i);
     return true;

@@ -102,8 +102,6 @@ bool FavoritesModel::add(const QString &fingerprint, const QString &alias,
         endInsertRows();
         emit countChanged();
     }
-    qDebug() << "Favorites:" << (row >= 0 ? "updated" : "added") << f.alias
-             << (f.customAlias ? "(custom name)" : "(auto name)") << f.ip << f.port;
     save();
     emit favoritesChanged(fingerprint);
     return true;
@@ -114,7 +112,6 @@ void FavoritesModel::remove(const QString &fingerprint)
     const int row = indexOf(fingerprint);
     if (row < 0)
         return;
-    qDebug() << "Favorites: removed" << m_favorites.at(row).alias;
     beginRemoveRows(QModelIndex(), row, row);
     m_favorites.removeAt(row);
     endRemoveRows();
@@ -170,7 +167,6 @@ void FavoritesModel::onPeerChanged(const QString &fingerprint)
     Favorite &f = m_favorites[row];
     if (f.customAlias || f.alias == alias)
         return;
-    qDebug() << "Favorites:" << f.alias << "is now called" << alias;
     f.alias = alias;
     emit dataChanged(index(row), index(row));
     save();
@@ -194,7 +190,6 @@ void FavoritesModel::load()
         m_favorites.append(f);
     }
     s.endArray();
-    qDebug() << "Favorites:" << m_favorites.size() << "loaded";
 }
 
 void FavoritesModel::save() const

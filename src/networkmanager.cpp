@@ -37,16 +37,6 @@ QNetworkConfiguration NetworkManager::configuration() const
     return active.isValid() ? active : config;
 }
 
-static const char *configTypeName(QNetworkConfiguration::Type type)
-{
-    switch (type) {
-    case QNetworkConfiguration::InternetAccessPoint: return "access point";
-    case QNetworkConfiguration::ServiceNetwork: return "service network";
-    case QNetworkConfiguration::UserChoice: return "user choice";
-    default: return "invalid";
-    }
-}
-
 void NetworkManager::connectNetwork()
 {
     if (m_session) {
@@ -59,23 +49,18 @@ void NetworkManager::connectNetwork()
             // Opened, but no IPv4 address was found then (e.g. DHCP not
             // done yet). The session is fine, so look again instead of
             // returning here forever.
-            qDebug() << "Network: session open but offline, detecting the address again";
             onSessionOpened();
             return;
         }
         // A session that lost its connection (out of WLAN range, AP switched
         // off) is not reused: start over with the current default
         // configuration, which the user may have changed meanwhile.
-        qDebug() << "Network: dropping old session, state" << int(state);
         m_session->disconnect(this);
         m_session->deleteLater();
         m_session = 0;
     }
 
     QNetworkConfiguration config = m_manager.defaultConfiguration();
-    qDebug() << "Network: default configuration" << config.name()
-             << "(" << configTypeName(config.type()) << ") bearer" << config.bearerName()
-             << "valid" << config.isValid();
 
     m_session = new QNetworkSession(config, this);
     connect(m_session, SIGNAL(opened()), this, SLOT(onSessionOpened()));
@@ -87,16 +72,11 @@ void NetworkManager::connectNetwork()
     // connected, so Qt does not migrate the session to another access point.
     connect(m_session, SIGNAL(stateChanged(QNetworkSession::State)),
             this, SLOT(onSessionStateChanged(QNetworkSession::State)));
-    qDebug() << "Network: opening session...";
     m_session->open();
 }
 
 void NetworkManager::onSessionOpened()
 {
-    const QNetworkConfiguration active = configuration();
-    qDebug() << "Network: session opened on" << m_session->configuration().name()
-             << "(" << configTypeName(m_session->configuration().type()) << "), access point"
-             << active.name() << "(" << active.bearerName() << ")";
     setDefaultInterfaceForOpenC();
     detectLocalAddress();
     m_online = !m_localAddress.isNull();
@@ -119,7 +99,6 @@ void NetworkManager::onSessionError(QNetworkSession::SessionError error)
 
 void NetworkManager::onSessionStateChanged(QNetworkSession::State state)
 {
-    qDebug() << "Network: session state" << int(state);
     if (state == QNetworkSession::Disconnected || state == QNetworkSession::NotAvailable)
         goOffline("connection lost");
 }
@@ -146,10 +125,8 @@ void NetworkManager::detectLocalAddress()
 
     QList<QNetworkAddressEntry> entries;
     QNetworkInterface iface = m_session->interface();
-    if (iface.isValid()) {
-        qDebug() << "Network: session interface" << iface.name();
+    if (iface.isValid())
         entries = iface.addressEntries();
-    }
     if (entries.isEmpty()) {
         foreach (const QNetworkInterface &i, QNetworkInterface::allInterfaces()) {
             if (!(i.flags() & QNetworkInterface::IsUp) || (i.flags() & QNetworkInterface::IsLoopBack))
@@ -183,15 +160,13 @@ void NetworkManager::setDefaultInterfaceForOpenC()
     struct ifreq ifr;
     memset(&ifr, 0, sizeof(ifr));
     strncpy(ifr.ifr_name, name.constData(), sizeof(ifr.ifr_name) - 1);
-    int rc = setdefaultif(&ifr);
-    qDebug() << "Network: Open C setdefaultif(" << name << ") ->" << rc;
+    setdefaultif(&ifr);
 #endif
 }
 
 void NetworkManager::resetDefaultInterfaceForOpenC()
 {
 #ifdef Q_OS_SYMBIAN
-    int rc = setdefaultif(0);
-    qDebug() << "Network: Open C setdefaultif(NULL) ->" << rc;
+    setdefaultif(0);
 #endif
 }

@@ -79,7 +79,7 @@ struct HttpServer::Connection
     Connection()
         : id(0), socket(0), tls(0), tlsQueued(false), tlsStarted(false), phase(Headers),
           handler(0), streaming(false), maxBodySize(0), chunked(false), chunkState(ChunkSize),
-          remaining(0), bodyBytes(0), keepAlive(false) {}
+          remaining(0), keepAlive(false) {}
     ~Connection() { delete tls; }
 
     quint32 id;
@@ -99,9 +99,6 @@ struct HttpServer::Connection
     ChunkState chunkState;
     qint64 remaining;        // body bytes left (Content-Length), or of the current chunk
     QDateTime lastActivity;
-    // Streamed bodies: size and duration, for the throughput in the log.
-    qint64 bodyBytes;
-    QElapsedTimer bodyTimer;
     bool keepAlive;          // may serve another request after this one
 };
 
@@ -195,7 +192,6 @@ void HttpServer::endProbe()
 void HttpServer::onProbeConnected()
 {
     endProbe();
-    qDebug() << "HTTP: probe connected, the server is alive";
 }
 
 void HttpServer::onProbeError()
@@ -217,19 +213,15 @@ void HttpServer::onProbeTimeout()
 void HttpServer::respond(quint32 requestId, const HttpResponse &response)
 {
     Connection *c = m_byId.value(requestId);
-    if (!c || c->phase != Connection::Waiting) {
-        qDebug() << "HTTP: answer for request" << requestId << "dropped (connection gone)";
+    if (!c || c->phase != Connection::Waiting)
         return;
-    }
     sendResponse(c, response);
 }
 
 void HttpServer::drop(quint32 requestId)
 {
-    if (Connection *c = m_byId.value(requestId)) {
-        qDebug() << "HTTP: dropping request" << requestId << c->request.path;
+    if (Connection *c = m_byId.value(requestId))
         remove(c, false);
-    }
 }
 
 // Whether another connection from this address may be served. Connections from
@@ -251,9 +243,6 @@ bool HttpServer::mayConnect(const QHostAddress &peer)
                 ++count;
         }
         if (count >= kMaxConnectionsPerIp) {
-            if (!m_refusing)
-                qDebug() << "HTTP: refusing" << peer.toString() << "-" << count
-                         << "of its connections are being served";
             m_refusing = true;
             return false;
         }
@@ -307,9 +296,6 @@ quint32 HttpServer::newId()
 // Forgets a connection; tells its handler if the request is still open.
 void HttpServer::remove(Connection *c, bool notifyHandler)
 {
-    if (c->tls && !c->tls->handshakeDone())
-        qDebug() << "HTTP: connection from" << c->peer.toString() << "gone before its TLS handshake"
-                 << (c->tlsStarted ? "finished" : "started");
     m_bySocket.remove(c->socket);
     m_byId.remove(c->id);
     c->socket->disconnect(this);
@@ -317,10 +303,8 @@ void HttpServer::remove(Connection *c, bool notifyHandler)
     c->socket->deleteLater();
     const bool open = c->phase == Connection::Waiting
             || (c->phase == Connection::Body && c->streaming);
-    if (notifyHandler && open && c->handler) {
-        qDebug() << "HTTP: request" << c->id << c->request.path << "aborted before it was answered";
+    if (notifyHandler && open && c->handler)
         c->handler->requestAborted(c->request);
-    }
     delete c;
     if (m_byId.isEmpty())
         m_idleTimer.stop();
@@ -348,8 +332,6 @@ void HttpServer::onIdleCheck()
                 closeGracefully(c);
                 continue;
             }
-            qDebug() << "HTTP: dropping idle connection from" << c->socket->peerAddress().toString()
-                     << c->request.path;
             remove(c, true);
         }
     }
@@ -409,7 +391,6 @@ void HttpServer::handleIncoming(Connection *c, const QByteArray &received)
     QTcpSocket *socket = c->socket;
     QByteArray data = received;
     if (c->tls) {
-        const bool wasDone = c->tls->handshakeDone();
         // Also after our answer: the client's close_notify goes through here.
         data = c->tls->feed(data);
         const QByteArray out = c->tls->takeOutgoing();
@@ -423,11 +404,6 @@ void HttpServer::handleIncoming(Connection *c, const QByteArray &received)
             remove(c, true);
             return;
         }
-        if (!wasDone && c->tls->handshakeDone())
-            qDebug() << "HTTP: TLS handshake with" << socket->peerAddress().toString() << "done:"
-                     << c->tls->version() << c->tls->ciphersuite() << "client certificate"
-                     << (c->tls->peerFingerprint().isEmpty() ? QString::fromLatin1("none")
-                                                             : c->tls->peerFingerprint().left(16) + "...");
     }
     if (c->phase == Connection::Answered || data.isEmpty())
         return;
@@ -500,8 +476,6 @@ bool HttpServer::parseHeaders(Connection *c)
     }
     c->keepAlive = http11 && !req.headers.value("connection").toLower().contains("close");
 
-    qDebug() << "HTTP:" << req.method << req.path << "from" << req.remoteAddress.toString();
-
     c->chunked = req.headers.value("transfer-encoding").toLower().contains("chunked");
     if (!c->chunked) {
         bool ok = false;
@@ -533,7 +507,6 @@ bool HttpServer::parseHeaders(Connection *c)
 
     c->phase = Connection::Body;
     if (c->streaming) {
-        c->bodyTimer.start();
         // Let the handler check the request before any body is read.
         const quint32 id = c->id;
         const HttpResponse r = c->handler->bodyData(req, QByteArray());
@@ -563,7 +536,6 @@ bool HttpServer::readBody(Connection *c)
         }
         if (!piece.isEmpty()) {
             if (c->streaming) {
-                c->bodyBytes += piece.size();
                 const HttpResponse r = c->handler->bodyData(c->request, piece);
                 if (!alive(id))
                     return false;
@@ -585,12 +557,6 @@ bool HttpServer::readBody(Connection *c)
             return false; // wait for more data
     }
 
-    if (c->streaming && c->bodyBytes >= 1024 * 1024) {
-        // To compare https with http on the phone.
-        const qint64 ms = qMax(c->bodyTimer.elapsed(), qint64(1));
-        qDebug() << "HTTP: received" << c->bodyBytes / 1024 << "KB in" << ms << "ms ="
-                 << int(c->bodyBytes * 1000 / 1024 / ms) << "KB/s" << (c->tls ? "(https)" : "(http)");
-    }
     // More than the body: a pipelined request, see onReadyRead().
     if (!c->buffer.isEmpty())
         c->keepAlive = false;
@@ -601,8 +567,6 @@ bool HttpServer::readBody(Connection *c)
         return false;
     if (r.status != 0)
         sendResponse(c, r);
-    else
-        qDebug() << "HTTP: request" << id << c->request.path << "will be answered later";
     return true;
 }
 
@@ -710,9 +674,6 @@ static QByteArray reasonPhrase(int status)
 
 void HttpServer::sendResponse(Connection *c, const HttpResponse &response)
 {
-    if (response.status != 200)
-        qDebug() << "HTTP: answering" << response.status << "to" << c->request.method
-                 << c->request.path;
     // An answer before the whole body was read leaves the rest of the body in
     // the way of the next request.
     const bool keepAlive = c->keepAlive && c->phase == Connection::Waiting;
@@ -745,7 +706,6 @@ void HttpServer::awaitNextRequest(Connection *c)
     c->chunked = false;
     c->chunkState = Connection::ChunkSize;
     c->remaining = 0;
-    c->bodyBytes = 0;
     c->keepAlive = false;
     c->buffer.clear();
     c->lastActivity = QDateTime::currentDateTime();

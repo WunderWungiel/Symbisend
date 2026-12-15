@@ -264,8 +264,6 @@ void Sender::startHashing()
     foreach (const OutFile &f, m_files)
         m_bytesTotal += f.size;
     m_hashIndex = 0;
-    qDebug() << "Sender: calculating the checksums of" << m_files.size() << "item(s),"
-             << m_bytesTotal << "bytes";
     m_hashSince = QDateTime::currentDateTime();
     setState(QLatin1String("hashing"));
     emit progressChanged();
@@ -278,8 +276,6 @@ void Sender::startHashing()
 void Sender::hashStep()
 {
     if (m_hashIndex >= m_files.size()) {
-        qDebug() << "Sender: checksums done in"
-                 << m_hashSince.msecsTo(QDateTime::currentDateTime()) << "ms";
         stopHashing();
         m_bytesTotal = m_bytesDone = m_currentSent = 0;
         setState(QLatin1String("waiting"));
@@ -431,8 +427,6 @@ void Sender::postPrepare()
     m_pinSent = !m_pin.isEmpty();
     QNetworkRequest request(u);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QLatin1String("application/json"));
-    qDebug() << "Sender: prepare-upload to" << m_peer.alias
-             << (m_pinSent ? "(with PIN)" : "") << "- waiting for the receiver to accept";
     // No timeout: the receiver answers only after its user decided.
     m_reply = m_nam->post(request, Json::serialize(body));
     connect(m_reply, SIGNAL(finished()), this, SLOT(onPrepareFinished()));
@@ -458,8 +452,6 @@ void Sender::onPrepareFinished()
     reply->deleteLater();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const QByteArray data = reply->readAll();
-    qDebug() << "Sender: prepare-upload answered" << status
-             << "(error" << int(reply->error()) << reply->errorString() + ")";
 
     // Checked again here, not only in onSslErrors(): a reused kept-alive
     // connection has no new handshake.
@@ -592,8 +584,6 @@ void Sender::postUpload(OutFile &f)
     QNetworkRequest request(u);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QLatin1String("application/octet-stream"));
 
-    qDebug() << "Sender: uploading" << (m_current + 1) << "/" << m_queue.size()
-             << f.fileName << f.size << "bytes";
     QFile *file = f.path.isEmpty() ? 0 : new QFile(f.path);
     if (file && !file->open(QIODevice::ReadOnly)) {
         qWarning() << "Sender: cannot open" << f.path << file->errorString();
@@ -769,11 +759,8 @@ void Sender::cancel()
 
 void Sender::onCancelReceived(const QString &ip, const QString &sessionId)
 {
-    if (m_state != QLatin1String("sending") || sessionId != m_sessionId || ip != m_peer.ip) {
-        qDebug() << "Sender: cancel from" << ip << "for an unknown session ignored";
+    if (m_state != QLatin1String("sending") || sessionId != m_sessionId || ip != m_peer.ip)
         return;
-    }
-    qDebug() << "Sender:" << m_peer.alias << "cancelled the session";
     finishCancelled("receiver",
                     I18n::text("symbisend.errors.cancelledBy", I18n::args("name", m_peer.alias)));
 }
@@ -826,10 +813,8 @@ void Sender::cancelLateSession(QNetworkReply *reply)
 {
     reply->deleteLater();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status != 200) {
-        qDebug() << "Sender: late prepare-upload answer" << status << "- no session to cancel";
+    if (status != 200)
         return;
-    }
     const QString fingerprint = reply->property("fingerprint").toString();
     if (!fingerprint.isEmpty() && ClientIdentity::peerFingerprint(reply) != fingerprint.toUpper()) {
         qWarning() << "Sender: late prepare-upload answer from the wrong certificate - ignored";
@@ -876,7 +861,6 @@ void Sender::finish(const QString &state, const QString &error)
     // anything else so the user can try again (as in the official app, also
     // after finishedWithErrors).
     if (state == QLatin1String("finished")) {
-        qDebug() << "Sender: clearing the selection";
         m_selection->clear();
     }
     setState(state, error);

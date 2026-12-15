@@ -10,7 +10,6 @@
 #include <QFile>
 #include <QLocale>
 #include <QRegExp>
-#include <QTime>
 
 I18n *I18n::s_instance = 0;
 
@@ -47,7 +46,6 @@ const QList<Language> &languages()
         }
         if (!ok)
             qWarning() << "I18n: languages.json is invalid";
-        qDebug() << "I18n:" << s_list.size() << "languages";
     } else {
         qWarning() << "I18n: languages.json is missing";
     }
@@ -173,15 +171,11 @@ void I18n::onLanguageSetting()
         qWarning() << "I18n: unknown language" << code << "- following the system";
         code = QLatin1String("system");
     }
-    if (code == QLatin1String("system")) {
+    if (code == QLatin1String("system"))
         code = resolveSystemLanguage();
-        qDebug() << "I18n: system locale" << QLocale::system().name() << "->" << code;
-    }
     if (code == m_language && !m_strings.isEmpty())
         return;
 
-    QTime timer;
-    timer.start();
     m_language = code;
     m_strings.clear();
     m_english.clear();
@@ -189,8 +183,6 @@ void I18n::onLanguageSetting()
     load(code, &m_strings);
     if (code != QLatin1String("en"))
         load(QLatin1String("en"), &m_english);
-    qDebug() << "I18n: language" << code << "(setting" << wanted << ")," << m_strings.size()
-             << "strings, loaded in" << timer.elapsed() << "ms";
     emit changed();
 }
 

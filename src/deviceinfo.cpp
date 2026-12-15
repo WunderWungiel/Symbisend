@@ -80,7 +80,6 @@ DeviceInfo::DeviceInfo(QObject *parent)
     // (the official server checks it), so that one wins.
     const QString certFingerprint = ClientIdentity::install();
     if (!certFingerprint.isEmpty() && certFingerprint != m_fingerprint) {
-        qDebug() << "DeviceInfo: fingerprint is now the client certificate's";
         m_fingerprint = certFingerprint;
         settings.setValue(QLatin1String("identity/fingerprint"), m_fingerprint);
     }
@@ -102,7 +101,6 @@ void DeviceInfo::setAlias(const QString &alias)
     if (a.isEmpty() || a == m_alias)
         return;
     m_alias = a;
-    qDebug() << "DeviceInfo: alias set to" << m_alias;
     QSettings().setValue(QLatin1String("identity/alias"), m_alias);
     emit aliasChanged();
 }
@@ -126,7 +124,6 @@ void DeviceInfo::setDeviceModel(const QString &model)
     if (effective == m_deviceModel)
         return;
     m_deviceModel = effective;
-    qDebug() << "DeviceInfo: device model set to" << m_deviceModel;
     emit deviceModelChanged();
 }
 
@@ -139,7 +136,6 @@ void DeviceInfo::setDeviceType(const QString &type)
     if (type == m_deviceType)
         return;
     m_deviceType = type;
-    qDebug() << "DeviceInfo: device type set to" << m_deviceType;
     QSettings().setValue(QLatin1String(kDeviceTypeKey), m_deviceType);
     emit deviceTypeChanged();
 }
@@ -156,7 +152,6 @@ void DeviceInfo::randomizeAlias()
     do {
         a = randomAlias();
     } while (a == m_alias);
-    qDebug() << "DeviceInfo: new random alias" << a;
     setAlias(a);
 }
 
@@ -164,8 +159,6 @@ QVariantMap DeviceInfo::verification(const QString &peerFingerprint) const
 {
     const QString text = Verification::combined(m_fingerprint, peerFingerprint);
     const QStringList icons = Verification::icons(text);
-    qDebug() << "DeviceInfo: verify" << peerFingerprint.left(16) + "..." << "->"
-             << icons.join(QLatin1String(" "));
     QVariantMap m;
     m.insert(QLatin1String("text"), text);
     m.insert(QLatin1String("icons"), icons);

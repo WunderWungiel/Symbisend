@@ -110,9 +110,7 @@ bool HistoryModel::openPath(const QString &path)
         return false;
     }
     bool ok = QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-    if (ok)
-        qDebug() << "History: opened" << path;
-    else
+    if (!ok)
         qWarning() << "History: no application could open" << path;
     return ok;
 }
@@ -134,7 +132,6 @@ static void openInFileManagerL(const QString &folder)
     TApaTaskList tasks(CCoeEnv::Static()->WsSession());
     TApaTask task = tasks.FindApp(kFileManagerUid);
     if (task.Exists()) {
-        qDebug() << "History: File manager is running, switching it to" << folder;
         task.SwitchOpenFile(toPtr(folder));
         task.BringToForeground();
         return;
@@ -181,7 +178,6 @@ bool HistoryModel::openFolder(const QString &folder)
         qWarning() << "History: cannot start File manager for" << native << "- error" << err;
         return false;
     }
-    qDebug() << "History: opened folder" << native << "in File manager";
     return true;
 #elif defined(MEEGO_EDITION_HARMATTAN)
     if (!canOpenFolder()) {
@@ -195,16 +191,12 @@ bool HistoryModel::openFolder(const QString &folder)
     args << QLatin1String("--single-instance") << QLatin1String("--type=d")
          << QLatin1String(kFileManager) << QDir(path).absolutePath();
     const bool ok = QProcess::startDetached(QLatin1String("/usr/bin/invoker"), args);
-    if (ok)
-        qDebug() << "History: opened folder" << path << "in File Manager";
-    else
+    if (!ok)
         qWarning() << "History: cannot start File Manager for" << path;
     return ok;
 #else
     bool ok = QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-    if (ok)
-        qDebug() << "History: opened folder" << path;
-    else
+    if (!ok)
         qWarning() << "History: nothing could open folder" << path;
     return ok;
 #endif
@@ -214,7 +206,6 @@ void HistoryModel::removeEntry(int row)
 {
     if (row < 0 || row >= m_entries.size())
         return;
-    qDebug() << "History: removed entry" << row;
     beginRemoveRows(QModelIndex(), row, row);
     m_entries.removeAt(row);
     endRemoveRows();
@@ -226,7 +217,6 @@ void HistoryModel::clear()
 {
     if (m_entries.isEmpty())
         return;
-    qDebug() << "History: cleared" << m_entries.size() << "entries";
     beginResetModel();
     m_entries.clear();
     endResetModel();
@@ -252,8 +242,6 @@ void HistoryModel::addText(const QString &text, const QString &senderAlias)
     e.kind = QString::fromLatin1("text");
     e.size = text.toUtf8().size();
     if (text.size() > MaxTextLength) {
-        qDebug() << "History: message of" << text.size() << "characters kept shortened to"
-                 << MaxTextLength;
         e.text = text.left(MaxTextLength) + QChar(0x2026); // "..."
     } else {
         e.text = text;
@@ -359,7 +347,6 @@ void HistoryModel::load()
 {
     if (!loadFromFile())
         migrateFromSettings();
-    qDebug() << "History:" << m_entries.size() << "entries";
 }
 
 // False if there is no history file yet.
@@ -412,10 +399,8 @@ void HistoryModel::migrateFromSettings()
         qWarning() << "History: stored history is unreadable, starting empty";
     }
     save();
-    if (QFile::exists(filePath())) {
+    if (QFile::exists(filePath()))
         settings.remove(QLatin1String(kOldEntriesKey));
-        qDebug() << "History: moved" << m_entries.size() << "entries from the settings to" << filePath();
-    }
 }
 
 void HistoryModel::addLoaded(const QVariantMap &m)

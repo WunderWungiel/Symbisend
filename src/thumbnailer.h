@@ -105,10 +105,6 @@ private:
     QTimer *m_watchdog;
     QTimer *m_retryTimer;
     bool m_pumpScheduled;
-    // For the log.
-    int m_made;
-    int m_failed;
-    qint64 m_totalMs;
 };
 
 #endif // THUMBNAILER_H

@@ -40,7 +40,6 @@ void WebShare::setEncrypted(bool on)
     if (on == m_encrypted)
         return;
     m_encrypted = on;
-    qDebug() << "WebShare: encryption" << (on ? "on" : "off");
     emit encryptedChanged();
     if (m_receiveActive)
         m_discovery->setLinkEncryption(true, m_encrypted);
@@ -51,7 +50,6 @@ void WebShare::setPin(const QString &pin)
     if (pin == m_pin)
         return;
     m_pin = pin;
-    qDebug() << "WebShare:" << (m_pin.isEmpty() ? "PIN off" : "PIN set");
     emit pinChanged();
 }
 
@@ -97,12 +95,8 @@ HttpResponse WebShare::handleRequest(const HttpRequest &request)
         return HttpResponse::message(405, QLatin1String("Method not allowed"));
     if (request.path == QLatin1String("/i18n.json"))
         return HttpResponse(200, i18nJson());
-    const QString agent = QString::fromUtf8(request.headers.value("user-agent"));
-    if (!m_receiveActive) {
-        qDebug() << "WebShare:" << request.remoteAddress.toString() << "opened / (no link active)";
+    if (!m_receiveActive)
         return page(403, QLatin1String(":/web/error-403.html"));
-    }
-    qDebug() << "WebShare:" << request.remoteAddress.toString() << "opened the upload page" << agent;
     return page(200, QLatin1String(":/web/upload.html"));
 }
 

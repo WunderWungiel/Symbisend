@@ -151,7 +151,6 @@ void GalleryModel::load()
           << QDesktopServices::storageLocation(QDesktopServices::MoviesLocation);
     roots.removeDuplicates();
 #endif
-    QStringList existing;
     foreach (const QString &r, roots) {
         if (r.isEmpty() || !QFileInfo(r).isDir())
             continue;
@@ -159,10 +158,7 @@ void GalleryModel::load()
         dir.path = QDir::fromNativeSeparators(r);
         dir.depth = 0;
         m_todo << dir;
-        existing << dir.path;
     }
-    qDebug() << "Gallery: scanning" << existing;
-
     m_scanning = true;
     emit loadingChanged();
     emit foundChanged();
@@ -181,7 +177,6 @@ void GalleryModel::close()
     m_todo.clear();
     m_found.clear();
     m_scanning = false;
-    qDebug() << "Gallery: scan stopped (page closed)";
     emit loadingChanged();
     emit foundChanged();
 }
@@ -224,10 +219,8 @@ void GalleryModel::scanSlice()
     if (dir.depth < KMaxDepth) {
         const QFileInfoList subs = d.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Readable);
         for (int i = 0; i < subs.size(); ++i) {
-            if (skippedFolder(subs.at(i).fileName())) {
-                qDebug() << "Gallery: skipping" << subs.at(i).absoluteFilePath();
+            if (skippedFolder(subs.at(i).fileName()))
                 continue;
-            }
             Dir sub;
             sub.path = subs.at(i).absoluteFilePath();
             sub.depth = dir.depth + 1;

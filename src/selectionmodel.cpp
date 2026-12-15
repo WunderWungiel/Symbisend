@@ -101,7 +101,6 @@ void SelectionModel::append(const QList<SelectionItem> &items)
             m_pathKeys.insert(pathKey(it.path));
     }
     endInsertRows();
-    qDebug() << "Selection: now" << m_items.size() << "items," << totalSizeText();
     emit countChanged();
 }
 
@@ -116,10 +115,8 @@ void SelectionModel::addFiles(const QStringList &paths)
             qWarning() << "Selection: not a file, skipped:" << native;
             continue;
         }
-        if (containsPath(path) || addedKeys.contains(pathKey(path))) {
-            qDebug() << "Selection: already selected, skipped:" << native;
+        if (containsPath(path) || addedKeys.contains(pathKey(path)))
             continue;
-        }
         addedKeys.insert(pathKey(path));
         SelectionItem it;
         it.kind = kindForFile(fi.fileName());
@@ -127,7 +124,6 @@ void SelectionModel::addFiles(const QStringList &paths)
         it.name = fi.fileName();
         it.relativePath = it.name;
         it.size = fi.size();
-        qDebug() << "Selection: + " << it.kind << native << formatSize(qreal(it.size));
         added << it;
     }
     append(added);
@@ -148,7 +144,6 @@ void SelectionModel::addFolder(const QString &native)
     QDir rootDir(root);
 
     QList<SelectionItem> added;
-    int skipped = 0;
     bool truncated = false;
     // Without QDir::Hidden the iterator skips hidden files and does not
     // descend into hidden folders (system/cache data, not the user's files).
@@ -159,10 +154,8 @@ void SelectionModel::addFolder(const QString &native)
             break;
         }
         QString path = iter.next();
-        if (containsPath(path)) {
-            ++skipped;
+        if (containsPath(path))
             continue;
-        }
         QFileInfo fi = iter.fileInfo();
         SelectionItem it;
         it.kind = kindForFile(fi.fileName());
@@ -172,10 +165,6 @@ void SelectionModel::addFolder(const QString &native)
         it.size = fi.size();
         added << it;
     }
-    qDebug() << "Selection: folder" << native << "->" << added.size() << "files"
-             << (skipped ? QString::fromLatin1("(%1 already selected)").arg(skipped) : QString());
-    if (added.isEmpty())
-        qDebug() << "Selection: folder has no new files";
     append(added);
     if (truncated) {
         qWarning() << "Selection: folder" << native << "has more than" << MaxFolderFiles
@@ -186,16 +175,13 @@ void SelectionModel::addFolder(const QString &native)
 
 void SelectionModel::addText(const QString &text)
 {
-    if (text.isEmpty()) {
-        qDebug() << "Selection: empty text ignored";
+    if (text.isEmpty())
         return;
-    }
     SelectionItem it;
     it.kind = QString::fromLatin1("text");
     it.name = text;
     it.text = text;
     it.size = text.toUtf8().size();
-    qDebug() << "Selection: + text," << text.length() << "chars";
     append(QList<SelectionItem>() << it);
 }
 
@@ -215,7 +201,6 @@ void SelectionModel::setText(int index, const QString &text)
     m_totalSize += it.size;
     QModelIndex mi = createIndex(index, 0);
     emit dataChanged(mi, mi);
-    qDebug() << "Selection: text" << index << "edited," << text.length() << "chars";
     emit countChanged();
 }
 
@@ -229,7 +214,6 @@ void SelectionModel::remove(int index)
         m_pathKeys.remove(pathKey(m_items.at(index).path));
     m_items.removeAt(index);
     endRemoveRows();
-    qDebug() << "Selection: removed item" << index << "-" << m_items.size() << "left";
     emit countChanged();
 }
 
@@ -242,6 +226,5 @@ void SelectionModel::clear()
     m_pathKeys.clear();
     m_totalSize = 0;
     endResetModel();
-    qDebug() << "Selection: cleared";
     emit countChanged();
 }

@@ -6,7 +6,7 @@
 #include <QByteArray>
 #include <QDebug>
 #include <QSettings>
-#include <QTime>
+
 
 #include "verification.h"
 
@@ -89,13 +89,10 @@ extern "C" {
 
 static bool generate(QByteArray *certPem, QByteArray *keyPem)
 {
-    QTime timer;
-    timer.start();
     if (!TlsRandom::init()) {
         qWarning() << "ClientIdentity: no random number generator, cannot create a certificate";
         return false;
     }
-    qDebug() << "ClientIdentity: creating a certificate with" << TlsRandom::versionString();
 
     int ret = 0;
     const char *step = "";
@@ -114,7 +111,6 @@ static bool generate(QByteArray *certPem, QByteArray *keyPem)
         if ((ret = mbedtls_rsa_gen_key(mbedtls_pk_rsa(key), TlsRandom::random, TlsRandom::context(),
                                        2048, 65537)) != 0)
             break;
-        qDebug() << "ClientIdentity: RSA key generated in" << timer.elapsed() << "ms";
         // PKCS#1 "BEGIN RSA PRIVATE KEY", as Qt's QSslKey and src/tlsserver.cpp read it.
         step = "pk_write_key_pem";
         if ((ret = mbedtls_pk_write_key_pem(&key, (unsigned char *)keyBuf.data(), keyBuf.size())) != 0)
@@ -164,9 +160,7 @@ static bool generate(QByteArray *certPem, QByteArray *keyPem)
     keyBuf.fill('\0');
 
     const bool ok = ret == 0 && !certPem->isEmpty() && !keyPem->isEmpty();
-    if (ok)
-        qDebug() << "ClientIdentity: certificate created in" << timer.elapsed() << "ms";
-    else
+    if (!ok)
         qWarning() << "ClientIdentity: creating the certificate failed at" << step << ":"
                    << TlsRandom::errorString(ret);
     return ok;
@@ -201,16 +195,13 @@ QString ClientIdentity::install()
     config.setPrivateKey(key);
     QSslConfiguration::setDefaultConfiguration(config);
 
-    const QString fingerprint = Verification::fingerprintOfDer(cert.toDer());
-    qDebug() << "ClientIdentity: client certificate installed, fingerprint" << fingerprint;
-    return fingerprint;
+    return Verification::fingerprintOfDer(cert.toDer());
 }
 
 #else // no client certificate support
 
 QString ClientIdentity::install()
 {
-    qDebug() << "ClientIdentity: built without client certificate support";
     return QString();
 }
 

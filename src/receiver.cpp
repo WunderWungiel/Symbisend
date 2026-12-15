@@ -122,7 +122,6 @@ void Receiver::setSaveToGallery(bool on)
     if (m_state != QLatin1String("request") || on == m_toGallery)
         return;
     m_toGallery = on;
-    qDebug() << "Receiver: media to the gallery for this session:" << on;
     emit optionsChanged();
 }
 
@@ -407,14 +406,10 @@ HttpResponse Receiver::prepareUpload(const HttpRequest &request)
                              : QString::fromLatin1("%1 file(s), %2 bytes")
                                .arg(m_files.size()).arg(m_totalSize));
 
-    if (quickSaves()) {
-        qDebug() << "Receiver: quick save - accepting at once";
+    if (quickSaves())
         return startSession();
-    }
-    if (viaLink && m_settings->receiveViaLinkAutoAccept() && !m_isMessageRequest) {
-        qDebug() << "Receiver: receive via link with auto accept - accepting at once";
+    if (viaLink && m_settings->receiveViaLinkAutoAccept() && !m_isMessageRequest)
         return startSession();
-    }
     // Like the official app: a message has arrived already, whatever the
     // user does with the dialog.
     if (m_isMessage && m_history && m_settings->saveToHistory())
@@ -433,7 +428,6 @@ void Receiver::accept()
             return;
         applySelection();
     }
-    qDebug() << "Receiver: accepted by the user";
     const quint32 id = m_pendingRequest;
     m_pendingRequest = 0;
     m_server->respond(id, startSession());
@@ -447,10 +441,8 @@ void Receiver::applySelection()
     m_totalSize = 0;
     for (int i = 0; i < m_files.size(); ++i) {
         InFile f = m_files.at(i);
-        if (!m_offeredFiles->isSelected(i)) {
-            qDebug() << "Receiver: skipping" << f.fileName;
+        if (!m_offeredFiles->isSelected(i))
             continue;
-        }
         f.fileName = m_offeredFiles->name(i);
         m_fileIndex.insert(f.id, kept.size());
         kept.append(f);
@@ -475,7 +467,6 @@ void Receiver::runFolderPicker()
     if (picked.isEmpty() || m_state != QLatin1String("request"))
         return;
     m_folder = picked;
-    qDebug() << "Receiver: saving to" << m_folder << "for this session";
     emit optionsChanged();
 }
 
@@ -483,7 +474,6 @@ void Receiver::decline()
 {
     if (m_state != QLatin1String("request"))
         return;
-    qDebug() << "Receiver: declined by the user";
     const quint32 id = m_pendingRequest;
     m_pendingRequest = 0;
     if (id)
@@ -564,8 +554,6 @@ HttpResponse Receiver::cancelRequest(const HttpRequest &request)
     } else if (!sessionId.isEmpty()) {
         // Not ours to receive: maybe the device we are sending to is cancelling.
         emit cancelReceived(request.remoteAddress.toString(), sessionId);
-    } else {
-        qDebug() << "Receiver: cancel without a session ignored";
     }
     return HttpResponse(200);
 }
@@ -633,7 +621,6 @@ HttpResponse Receiver::startUpload(const HttpRequest &request)
     m_uploads.insert(request.id, u);
     m_currentName = f.fileName;
     m_lastActivity = QDateTime::currentDateTime();
-    qDebug() << "Receiver: receiving" << f.fileName << f.size << "bytes into" << path;
     return HttpResponse(0);
 }
 
@@ -693,7 +680,6 @@ HttpResponse Receiver::finishUpload(const HttpRequest &request)
             }
             return HttpResponse::message(422, QLatin1String("Checksum mismatch"));
         }
-        qDebug() << "Receiver: checksum of" << f.fileName << "is correct";
     }
     closeUpload(request.id, true);
     if (f.status != Done) {
@@ -704,8 +690,6 @@ HttpResponse Receiver::finishUpload(const HttpRequest &request)
     m_lastFilePath = f.savedPath;
     if (m_history && m_settings->saveToHistory())
         m_history->addFile(f.savedPath, f.size, m_peerAlias);
-    qDebug() << "Receiver: saved" << QDir::toNativeSeparators(f.savedPath)
-             << "(" << filesDone() << "of" << m_files.size() << ")";
     m_lastActivity = QDateTime::currentDateTime();
     emit progressChanged();
     checkDone();
@@ -888,9 +872,6 @@ void Receiver::onCancelSent()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     if (!reply)
         return;
-    qDebug() << "Receiver: cancel answered"
-             << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
-             << "(error" << int(reply->error()) << reply->errorString() + ")";
     reply->deleteLater();
     dropDraining();
 }
