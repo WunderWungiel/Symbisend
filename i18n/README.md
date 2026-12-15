@@ -1,8 +1,8 @@
 # UI translations
 
 `*.json` here are the official LocalSend translations, copied unchanged from
-`app/assets/i18n/` in github.com/localsend/localsend (tag `v1.19.0`, commit `44f48f1` of
-2026-11-23), Apache License 2.0, © the LocalSend authors and translators
+`app/assets/i18n/` in github.com/localsend/localsend (tag `v1.19.1`, commit `e81861c` of
+2026-12-11), Apache License 2.0, © the LocalSend authors and translators
 (translated on LocalSend's Weblate). The `_missing_*` / `_unused_*` files are
 not copied. Keep them identical to upstream; to update, copy the new versions
 over these files, and list new languages in `i18n.qrc` and
