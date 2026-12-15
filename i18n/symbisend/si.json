@@ -22,6 +22,7 @@
     "connectionBroke": "සම්බන්ධතාවය විසන්ධි විය",
     "connectionLost": "සම්බන්ධතාවය නැති විය",
     "deviceGone": "උපාංගය නැත",
+    "fingerprintMismatch": "{ip} හි ඇති උපාංගය සුරකින ලද ප්‍රියතම උපාංගය නොවේ",
     "httpError": "{name} දෝෂ {status} ලෙස පිළිතුරු දුන්නා",
     "invalidAnswer": "ලබන්නා වලංගු නොවන පිළිතුරක් එවා ඇත",
     "largerThanAnnounced": "ප්‍රකාශ කළ ප්‍රමාණයට වඩා විශාලයි",

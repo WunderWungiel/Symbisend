@@ -22,6 +22,7 @@
     "connectionBroke": "Връзката се прекъсна",
     "connectionLost": "Връзката е изгубена",
     "deviceGone": "Устройството вече не е достъпно",
+    "fingerprintMismatch": "Устройството на адрес {ip} не е запазеното любимо устройство",
     "httpError": "{name} отговори с грешка {status}",
     "invalidAnswer": "Получателят изпрати невалиден отговор",
     "largerThanAnnounced": "По-голям от обявеното",

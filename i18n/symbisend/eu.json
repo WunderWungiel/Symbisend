@@ -22,6 +22,7 @@
     "connectionBroke": "Konexioa eten da",
     "connectionLost": "Konexioa galdu da",
     "deviceGone": "Gailua desagertu da",
+    "fingerprintMismatch": "{ip} helbideko gailua ez da gordetako gailu gogokoa",
     "httpError": "{name} gailuak {status} errorearekin erantzun du",
     "invalidAnswer": "Hartzaileak baliogabeko erantzuna bidali du",
     "largerThanAnnounced": "Iragarritakoa baino handiagoa",

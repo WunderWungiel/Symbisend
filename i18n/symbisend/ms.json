@@ -22,6 +22,7 @@
     "connectionBroke": "Sambungan terputus",
     "connectionLost": "Sambungan hilang",
     "deviceGone": "Peranti sudah tiada",
+    "fingerprintMismatch": "Peranti di {ip} bukan peranti kegemaran yang disimpan",
     "httpError": "{name} menjawab dengan ralat {status}",
     "invalidAnswer": "Penerima menghantar jawapan yang tidak sah",
     "largerThanAnnounced": "Lebih besar daripada yang diumumkan",

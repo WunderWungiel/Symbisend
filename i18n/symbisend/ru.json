@@ -22,6 +22,7 @@
     "connectionBroke": "Соединение прервано",
     "connectionLost": "Соединение потеряно",
     "deviceGone": "Устройство недоступно",
+    "fingerprintMismatch": "Устройство по адресу {ip} не является сохранённым избранным устройством",
     "httpError": "{name}: ошибка {status}",
     "invalidAnswer": "Получатель прислал неверный ответ",
     "largerThanAnnounced": "Больше, чем было заявлено",

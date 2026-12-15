@@ -22,6 +22,7 @@
     "connectionBroke": "Połączenie zostało przerwane",
     "connectionLost": "Utracono połączenie",
     "deviceGone": "Urządzenie jest niedostępne",
+    "fingerprintMismatch": "Urządzenie pod adresem {ip} nie jest zapisanym ulubionym urządzeniem",
     "httpError": "{name}: błąd {status}",
     "invalidAnswer": "Odbiorca wysłał nieprawidłową odpowiedź",
     "largerThanAnnounced": "Większy niż zapowiedziano",

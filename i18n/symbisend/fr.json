@@ -22,6 +22,7 @@
     "connectionBroke": "La connexion a été interrompue",
     "connectionLost": "Connexion perdue",
     "deviceGone": "L'appareil n'est plus joignable",
+    "fingerprintMismatch": "L’appareil à l’adresse {ip} n’est pas le favori enregistré",
     "httpError": "{name} a répondu avec l'erreur {status}",
     "invalidAnswer": "Le destinataire a envoyé une réponse invalide",
     "largerThanAnnounced": "Plus grand que prévu",

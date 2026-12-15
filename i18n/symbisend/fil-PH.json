@@ -22,6 +22,7 @@
     "connectionBroke": "Naputol ang koneksyon",
     "connectionLost": "Nawala ang koneksyon",
     "deviceGone": "Wala na ang device",
+    "fingerprintMismatch": "Ang device sa {ip} ay hindi ang naka-save na paboritong device",
     "httpError": "Sumagot ang {name} ng error {status}",
     "invalidAnswer": "Nagpadala ang receiver ng di-wastong sagot",
     "largerThanAnnounced": "Mas malaki kaysa sa inanunsyo",

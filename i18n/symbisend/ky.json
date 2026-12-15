@@ -22,6 +22,7 @@
     "connectionBroke": "Байланыш үзгүлтүккө учурады",
     "connectionLost": "Байланыш үзүлдү",
     "deviceGone": "Түзмөк жеткиликсиз",
+    "fingerprintMismatch": "{ip} дарегиндеги түзмөк сакталган сүйүктүү түзмөк эмес",
     "httpError": "{name} {status} катасын кайтарды",
     "invalidAnswer": "Алуучу жараксыз жооп жөнөттү",
     "largerThanAnnounced": "Жарыяланганынан чоңураак",

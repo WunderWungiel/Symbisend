@@ -22,6 +22,7 @@
     "connectionBroke": "连接已中断",
     "connectionLost": "连接已断开",
     "deviceGone": "设备已不可用",
+    "fingerprintMismatch": "{ip} 处的设备不是已保存的收藏设备",
     "httpError": "{name} 返回错误 {status}",
     "invalidAnswer": "接收者返回了无效的响应",
     "largerThanAnnounced": "大于声明的大小",

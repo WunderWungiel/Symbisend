@@ -22,6 +22,7 @@
     "connectionBroke": "連線已中斷",
     "connectionLost": "連線已斷開",
     "deviceGone": "裝置已無法使用",
+    "fingerprintMismatch": "{ip} 的裝置不是已儲存的最愛裝置",
     "httpError": "{name} 回應錯誤 {status}",
     "invalidAnswer": "接收者回傳了無效的回應",
     "largerThanAnnounced": "大於宣告的大小",

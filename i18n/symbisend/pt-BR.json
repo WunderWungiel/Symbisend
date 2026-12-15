@@ -22,6 +22,7 @@
     "connectionBroke": "A conexão foi interrompida",
     "connectionLost": "Conexão perdida",
     "deviceGone": "O dispositivo não está mais acessível",
+    "fingerprintMismatch": "O dispositivo em {ip} não é o favorito salvo",
     "httpError": "{name} respondeu com o erro {status}",
     "invalidAnswer": "O destinatário enviou uma resposta inválida",
     "largerThanAnnounced": "Maior do que o anunciado",

@@ -22,6 +22,7 @@
     "connectionBroke": "Koneksi terputus",
     "connectionLost": "Koneksi hilang",
     "deviceGone": "Perangkat tidak ada lagi",
+    "fingerprintMismatch": "Perangkat di {ip} bukan perangkat favorit yang disimpan",
     "httpError": "{name} menjawab dengan galat {status}",
     "invalidAnswer": "Penerima mengirim jawaban yang tidak valid",
     "largerThanAnnounced": "Lebih besar dari yang diumumkan",

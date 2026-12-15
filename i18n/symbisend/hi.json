@@ -22,6 +22,7 @@
     "connectionBroke": "कनेक्शन टूट गया",
     "connectionLost": "कनेक्शन खो गया",
     "deviceGone": "डिवाइस उपलब्ध नहीं है",
+    "fingerprintMismatch": "{ip} पर मौजूद डिवाइस सहेजा गया पसंदीदा डिवाइस नहीं है",
     "httpError": "{name} ने त्रुटि {status} के साथ जवाब दिया",
     "invalidAnswer": "प्राप्तकर्ता ने अमान्य जवाब भेजा",
     "largerThanAnnounced": "बताए गए आकार से बड़ी",

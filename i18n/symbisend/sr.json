@@ -22,6 +22,7 @@
     "connectionBroke": "Veza je prekinuta",
     "connectionLost": "Veza je izgubljena",
     "deviceGone": "Uređaj više nije dostupan",
+    "fingerprintMismatch": "Uređaj na adresi {ip} nije sačuvani omiljeni uređaj",
     "httpError": "Uređaj {name} je odgovorio greškom {status}",
     "invalidAnswer": "Primalac je poslao neispravan odgovor",
     "largerThanAnnounced": "Veći od najavljenog",

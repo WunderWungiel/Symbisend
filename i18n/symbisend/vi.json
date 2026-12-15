@@ -22,6 +22,7 @@
     "connectionBroke": "Kết nối bị ngắt",
     "connectionLost": "Mất kết nối",
     "deviceGone": "Thiết bị không còn nữa",
+    "fingerprintMismatch": "Thiết bị tại {ip} không phải là thiết bị yêu thích đã lưu",
     "httpError": "{name} phản hồi với lỗi {status}",
     "invalidAnswer": "Bên nhận gửi phản hồi không hợp lệ",
     "largerThanAnnounced": "Lớn hơn đã báo",

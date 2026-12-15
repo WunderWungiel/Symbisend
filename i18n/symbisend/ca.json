@@ -22,6 +22,7 @@
     "connectionBroke": "La connexió s'ha interromput",
     "connectionLost": "Connexió perduda",
     "deviceGone": "El dispositiu ha desaparegut",
+    "fingerprintMismatch": "El dispositiu a {ip} no és el preferit desat",
     "httpError": "{name} ha respost amb l'error {status}",
     "invalidAnswer": "El receptor ha enviat una resposta no vàlida",
     "largerThanAnnounced": "Més gran del que s'havia anunciat",

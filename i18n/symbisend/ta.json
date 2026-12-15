@@ -22,6 +22,7 @@
     "connectionBroke": "இணைப்பு துண்டிக்கப்பட்டது",
     "connectionLost": "இணைப்பு இழந்தது",
     "deviceGone": "சாதனம் கிடைக்கவில்லை",
+    "fingerprintMismatch": "{ip} முகவரியில் உள்ள சாதனம் சேமிக்கப்பட்ட பிடித்த சாதனம் அல்ல",
     "httpError": "{name} பிழை {status} உடன் பதிலளித்தது",
     "invalidAnswer": "பெறுநர் தவறான பதிலை அனுப்பினார்",
     "largerThanAnnounced": "அறிவிக்கப்பட்டதை விடப் பெரியது",

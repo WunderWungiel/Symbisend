@@ -22,6 +22,7 @@
     "connectionBroke": "Bağlantı koptu",
     "connectionLost": "Bağlantı kesildi",
     "deviceGone": "Cihaz artık yok",
+    "fingerprintMismatch": "{ip} adresindeki cihaz kaydedilmiş favori cihaz değil",
     "httpError": "{name} şu hatayla yanıt verdi: {status}",
     "invalidAnswer": "Alıcı geçersiz bir yanıt gönderdi",
     "largerThanAnnounced": "Bildirilenden büyük",

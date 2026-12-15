@@ -22,6 +22,7 @@
     "connectionBroke": "Веза је прекинута",
     "connectionLost": "Веза је изгубљена",
     "deviceGone": "Уређај више није доступан",
+    "fingerprintMismatch": "Уређај на адреси {ip} није сачувани омиљени уређај",
     "httpError": "Уређај {name} је одговорио грешком {status}",
     "invalidAnswer": "Прималац је послао неисправан одговор",
     "largerThanAnnounced": "Већи од најављеног",

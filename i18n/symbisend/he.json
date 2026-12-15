@@ -22,6 +22,7 @@
     "connectionBroke": "החיבור נותק",
     "connectionLost": "החיבור אבד",
     "deviceGone": "המכשיר אינו זמין",
+    "fingerprintMismatch": "המכשיר בכתובת {ip} אינו המכשיר המועדף השמור",
     "httpError": "שגיאה {status} מ-{name}",
     "invalidAnswer": "המקבל שלח תשובה לא חוקית",
     "largerThanAnnounced": "גדול מהמוצהר",

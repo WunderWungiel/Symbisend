@@ -22,6 +22,7 @@
     "connectionBroke": "সংযোগ বিচ্ছিন্ন হয়ে গেছে",
     "connectionLost": "সংযোগ হারিয়ে গেছে",
     "deviceGone": "ডিভাইসটি আর নেই",
+    "fingerprintMismatch": "{ip} ঠিকানার ডিভাইসটি সংরক্ষিত প্রিয় ডিভাইস নয়",
     "httpError": "{name} ত্রুটি {status} দিয়ে উত্তর দিয়েছে",
     "invalidAnswer": "প্রাপক একটি অবৈধ উত্তর পাঠিয়েছে",
     "largerThanAnnounced": "জানানো আকারের চেয়ে বড়",

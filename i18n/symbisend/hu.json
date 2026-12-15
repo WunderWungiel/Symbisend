@@ -22,6 +22,7 @@
     "connectionBroke": "A kapcsolat megszakadt",
     "connectionLost": "A kapcsolat elveszett",
     "deviceGone": "Az eszköz nem érhető el",
+    "fingerprintMismatch": "A(z) {ip} címen található eszköz nem a mentett kedvenc",
     "httpError": "{name} hibával válaszolt: {status}",
     "invalidAnswer": "A fogadó érvénytelen választ küldött",
     "largerThanAnnounced": "Nagyobb a bejelentettnél",

@@ -22,6 +22,7 @@
     "connectionBroke": "Ühendus katkes",
     "connectionLost": "Ühendus kadus",
     "deviceGone": "Seade on kadunud",
+    "fingerprintMismatch": "Aadressil {ip} olev seade ei ole salvestatud lemmikseade",
     "httpError": "{name} vastas veaga {status}",
     "invalidAnswer": "Vastuvõtja saatis vigase vastuse",
     "largerThanAnnounced": "Suurem kui teatati",

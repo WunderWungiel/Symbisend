@@ -22,6 +22,7 @@
     "connectionBroke": "A conexión interrompeuse",
     "connectionLost": "Conexión perdida",
     "deviceGone": "O dispositivo desapareceu",
+    "fingerprintMismatch": "O dispositivo en {ip} non é o favorito gardado",
     "httpError": "{name} respondeu co erro {status}",
     "invalidAnswer": "O receptor enviou unha resposta non válida",
     "largerThanAnnounced": "Máis grande do anunciado",

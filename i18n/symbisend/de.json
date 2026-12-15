@@ -22,6 +22,7 @@
     "connectionBroke": "Die Verbindung wurde unterbrochen",
     "connectionLost": "Verbindung verloren",
     "deviceGone": "Das Gerät ist nicht mehr erreichbar",
+    "fingerprintMismatch": "Das Gerät unter {ip} ist nicht das gespeicherte Favoritengerät",
     "httpError": "{name} antwortete mit Fehler {status}",
     "invalidAnswer": "Der Empfänger hat eine ungültige Antwort gesendet",
     "largerThanAnnounced": "Größer als angekündigt",

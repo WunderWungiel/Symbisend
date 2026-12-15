@@ -22,6 +22,7 @@
     "connectionBroke": "Холболт таслагдлаа",
     "connectionLost": "Холболт тасарлаа",
     "deviceGone": "Төхөөрөмж хүрэх боломжгүй байна",
+    "fingerprintMismatch": "{ip} хаяг дахь төхөөрөмж нь хадгалсан дуртай төхөөрөмж биш байна",
     "httpError": "{name} {status} алдаа буцаалаа",
     "invalidAnswer": "Хүлээн авагч буруу хариу илгээлээ",
     "largerThanAnnounced": "Зарласнаас том байна",

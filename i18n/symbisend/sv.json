@@ -22,6 +22,7 @@
     "connectionBroke": "Anslutningen bröts",
     "connectionLost": "Anslutningen förlorades",
     "deviceGone": "Enheten är borta",
+    "fingerprintMismatch": "Enheten på {ip} är inte den sparade favoriten",
     "httpError": "{name} svarade med fel {status}",
     "invalidAnswer": "Mottagaren skickade ett ogiltigt svar",
     "largerThanAnnounced": "Större än angivet",

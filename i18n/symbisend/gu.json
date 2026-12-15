@@ -22,6 +22,7 @@
     "connectionBroke": "કનેક્શન તૂટી ગયું",
     "connectionLost": "કનેક્શન ગુમાવ્યું",
     "deviceGone": "ડિવાઇસ ઉપલબ્ધ નથી",
+    "fingerprintMismatch": "{ip} પરનું ઉપકરણ સાચવેલું મનપસંદ ઉપકરણ નથી",
     "httpError": "{name} એ ભૂલ {status} સાથે જવાબ આપ્યો",
     "invalidAnswer": "પ્રાપ્તકર્તાએ અમાન્ય જવાબ મોકલ્યો",
     "largerThanAnnounced": "જણાવેલા કદ કરતાં મોટી",

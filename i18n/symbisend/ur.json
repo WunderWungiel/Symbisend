@@ -22,6 +22,7 @@
     "connectionBroke": "کنکشن ٹوٹ گیا",
     "connectionLost": "کنکشن ختم ہو گیا",
     "deviceGone": "آلہ دستیاب نہیں",
+    "fingerprintMismatch": "{ip} پر موجود آلہ محفوظ کردہ پسندیدہ آلہ نہیں ہے",
     "httpError": "{name} نے خرابی {status} کے ساتھ جواب دیا",
     "invalidAnswer": "وصول کنندہ نے غلط جواب بھیجا",
     "largerThanAnnounced": "بتائے گئے سائز سے بڑی",

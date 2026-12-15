@@ -22,6 +22,7 @@
     "connectionBroke": "Conexiunea s-a întrerupt",
     "connectionLost": "Conexiune pierdută",
     "deviceGone": "Dispozitivul nu mai este disponibil",
+    "fingerprintMismatch": "Dispozitivul de la {ip} nu este favoritul salvat",
     "httpError": "{name} a răspuns cu eroarea {status}",
     "invalidAnswer": "Destinatarul a trimis un răspuns nevalid",
     "largerThanAnnounced": "Mai mare decât s-a anunțat",

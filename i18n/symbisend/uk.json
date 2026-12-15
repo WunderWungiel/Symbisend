@@ -22,6 +22,7 @@
     "connectionBroke": "З'єднання перервано",
     "connectionLost": "З'єднання втрачено",
     "deviceGone": "Пристрій недоступний",
+    "fingerprintMismatch": "Пристрій за адресою {ip} не є збереженим обраним пристроєм",
     "httpError": "{name}: помилка {status}",
     "invalidAnswer": "Одержувач надіслав неправильну відповідь",
     "largerThanAnnounced": "Більший, ніж було заявлено",

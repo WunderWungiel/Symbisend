@@ -22,6 +22,7 @@
     "connectionBroke": "連線中斷咗",
     "connectionLost": "連線斷咗",
     "deviceGone": "個裝置用唔到喇",
+    "fingerprintMismatch": "喺 {ip} 嘅裝置唔係已收藏嘅裝置",
     "httpError": "{name} 回覆錯誤 {status}",
     "invalidAnswer": "接收者回覆咗無效嘅回應",
     "largerThanAnnounced": "大過原本講明嘅大小",

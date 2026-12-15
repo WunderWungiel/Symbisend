@@ -22,6 +22,7 @@
     "connectionBroke": "Злучэнне перарвалася",
     "connectionLost": "Злучэнне страчана",
     "deviceGone": "Прылада недаступная",
+    "fingerprintMismatch": "Прылада па адрасе {ip} не з’яўляецца захаванай абранай прыладай",
     "httpError": "Прылада {name} адказала памылкай {status}",
     "invalidAnswer": "Атрымальнік даслаў няправільны адказ",
     "largerThanAnnounced": "Большы за заяўлены памер",

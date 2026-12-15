@@ -22,6 +22,7 @@
     "connectionBroke": "Aloqa toʻsatdan uzilib qoldi",
     "connectionLost": "Aloqa uzildi",
     "deviceGone": "Qurilmaga ulanib boʻlmaydi",
+    "fingerprintMismatch": "{ip} manzilidagi qurilma saqlangan sevimli qurilma emas",
     "httpError": "{name} {status} xatosini qaytardi",
     "invalidAnswer": "Qabul qiluvchi notoʻgʻri javob yubordi",
     "largerThanAnnounced": "Eʼlon qilinganidan katta",

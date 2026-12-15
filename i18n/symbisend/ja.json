@@ -22,6 +22,7 @@
     "connectionBroke": "接続が途切れました",
     "connectionLost": "接続が切断されました",
     "deviceGone": "デバイスが見つかりません",
+    "fingerprintMismatch": "{ip} のデバイスは保存されたお気に入りではありません",
     "httpError": "{name}がエラー{status}を返しました",
     "invalidAnswer": "受信者から無効な応答がありました",
     "largerThanAnnounced": "通知されたサイズより大きいです",

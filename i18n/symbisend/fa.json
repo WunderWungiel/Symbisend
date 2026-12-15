@@ -22,6 +22,7 @@
     "connectionBroke": "اتصال قطع شد",
     "connectionLost": "اتصال از دست رفت",
     "deviceGone": "دستگاه در دسترس نیست",
+    "fingerprintMismatch": "دستگاه موجود در {ip} دستگاه موردعلاقهٔ ذخیره‌شده نیست",
     "httpError": "{name} با خطای {status} پاسخ داد",
     "invalidAnswer": "گیرنده پاسخ نامعتبری فرستاد",
     "largerThanAnnounced": "بزرگ‌تر از اندازه اعلام‌شده",

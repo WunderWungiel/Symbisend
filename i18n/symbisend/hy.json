@@ -22,6 +22,7 @@
     "connectionBroke": "Կապը խզվեց",
     "connectionLost": "Կապը կորավ",
     "deviceGone": "Սարքը հասանելի չէ",
+    "fingerprintMismatch": "{ip} հասցեում գտնվող սարքը պահպանված ընտրյալ սարքը չէ",
     "httpError": "{name}-ը պատասխանեց {status} սխալով",
     "invalidAnswer": "Ստացողը ուղարկեց անվավեր պատասխան",
     "largerThanAnnounced": "Հայտարարվածից մեծ է",

@@ -22,6 +22,7 @@
     "connectionBroke": "Připojení bylo přerušeno",
     "connectionLost": "Připojení ztraceno",
     "deviceGone": "Zařízení je nedostupné",
+    "fingerprintMismatch": "Zařízení na adrese {ip} není uložené oblíbené zařízení",
     "httpError": "{name} odpovědělo chybou {status}",
     "invalidAnswer": "Příjemce poslal neplatnou odpověď",
     "largerThanAnnounced": "Větší, než bylo oznámeno",

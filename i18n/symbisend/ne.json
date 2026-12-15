@@ -22,6 +22,7 @@
     "connectionBroke": "जडान टुट्यो",
     "connectionLost": "जडान गुम्यो",
     "deviceGone": "उपकरण उपलब्ध छैन",
+    "fingerprintMismatch": "{ip} मा रहेको उपकरण सुरक्षित गरिएको मनपर्ने उपकरण होइन",
     "httpError": "{name} ले त्रुटि {status} सहित जवाफ दियो",
     "invalidAnswer": "प्राप्तकर्ताले अमान्य जवाफ पठायो",
     "largerThanAnnounced": "घोषणा गरिएभन्दा ठुलो",

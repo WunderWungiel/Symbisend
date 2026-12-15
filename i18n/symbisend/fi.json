@@ -22,6 +22,7 @@
     "connectionBroke": "Yhteys katkesi",
     "connectionLost": "Yhteys menetettiin",
     "deviceGone": "Laite on poissa",
+    "fingerprintMismatch": "Osoitteessa {ip} oleva laite ei ole tallennettu suosikkilaite",
     "httpError": "{name} vastasi virheellä {status}",
     "invalidAnswer": "Vastaanottaja lähetti virheellisen vastauksen",
     "largerThanAnnounced": "Ilmoitettua suurempi",

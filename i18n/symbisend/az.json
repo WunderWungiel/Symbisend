@@ -22,6 +22,7 @@
     "connectionBroke": "Bağlantı kəsildi",
     "connectionLost": "Bağlantı itdi",
     "deviceGone": "Cihaz əlçatan deyil",
+    "fingerprintMismatch": "{ip} ünvanındakı cihaz yadda saxlanmış sevimli cihaz deyil",
     "httpError": "{name} {status} xətası ilə cavab verdi",
     "invalidAnswer": "Qəbul edən etibarsız cavab göndərdi",
     "largerThanAnnounced": "Elan edilən ölçüdən böyükdür",

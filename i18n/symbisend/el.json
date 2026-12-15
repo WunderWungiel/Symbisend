@@ -22,6 +22,7 @@
     "connectionBroke": "Η σύνδεση διακόπηκε",
     "connectionLost": "Η σύνδεση χάθηκε",
     "deviceGone": "Η συσκευή δεν είναι διαθέσιμη",
+    "fingerprintMismatch": "Η συσκευή στη διεύθυνση {ip} δεν είναι η αποθηκευμένη αγαπημένη συσκευή",
     "httpError": "Η συσκευή {name} απάντησε με σφάλμα {status}",
     "invalidAnswer": "Ο παραλήπτης έστειλε μη έγκυρη απάντηση",
     "largerThanAnnounced": "Μεγαλύτερο από το δηλωμένο",

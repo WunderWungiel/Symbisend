@@ -22,6 +22,7 @@
     "connectionBroke": "Briseadh an nasc",
     "connectionLost": "Cailleadh an nasc",
     "deviceGone": "Tá an gléas imithe",
+    "fingerprintMismatch": "Ní hé an gléas ag {ip} an gléas ceanáin atá sábháilte",
     "httpError": "D'fhreagair {name} le earráid {status}",
     "invalidAnswer": "Sheol an glacadóir freagra neamhbhailí",
     "largerThanAnnounced": "Níos mó ná mar a fógraíodh",

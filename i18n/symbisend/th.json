@@ -22,6 +22,7 @@
     "connectionBroke": "การเชื่อมต่อถูกตัดกลางคัน",
     "connectionLost": "การเชื่อมต่อขาดหาย",
     "deviceGone": "ไม่พบอุปกรณ์แล้ว",
+    "fingerprintMismatch": "อุปกรณ์ที่ {ip} ไม่ใช่อุปกรณ์โปรดที่บันทึกไว้",
     "httpError": "{name} ตอบกลับด้วยข้อผิดพลาด {status}",
     "invalidAnswer": "ผู้รับส่งการตอบกลับที่ไม่ถูกต้อง",
     "largerThanAnnounced": "ใหญ่กว่าที่แจ้งไว้",

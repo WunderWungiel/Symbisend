@@ -22,6 +22,7 @@
     "connectionBroke": "ການເຊື່ອມຕໍ່ຂາດ",
     "connectionLost": "ການເຊື່ອມຕໍ່ຫາຍໄປ",
     "deviceGone": "ບໍ່ພົບອຸປະກອນແລ້ວ",
+    "fingerprintMismatch": "ອຸປະກອນທີ່ {ip} ບໍ່ແມ່ນອຸປະກອນໂປດທີ່ບັນທຶກໄວ້",
     "httpError": "{name} ຕອບກັບດ້ວຍຂໍ້ຜິດພາດ {status}",
     "invalidAnswer": "ຜູ້ຮັບສົ່ງຄຳຕອບທີ່ບໍ່ຖືກຕ້ອງ",
     "largerThanAnnounced": "ໃຫຍ່ກວ່າທີ່ແຈ້ງໄວ້",

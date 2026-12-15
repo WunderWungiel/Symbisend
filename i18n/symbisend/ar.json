@@ -22,6 +22,7 @@
     "connectionBroke": "انقطع الاتصال",
     "connectionLost": "فُقد الاتصال",
     "deviceGone": "الجهاز غير متاح",
+    "fingerprintMismatch": "الجهاز على العنوان {ip} ليس الجهاز المفضل المحفوظ",
     "httpError": "ردّ {name} بالخطأ {status}",
     "invalidAnswer": "أرسل المستلم ردًا غير صالح",
     "largerThanAnnounced": "أكبر من الحجم المعلن",

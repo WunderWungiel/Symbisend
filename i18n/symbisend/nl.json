@@ -22,6 +22,7 @@
     "connectionBroke": "De verbinding is verbroken",
     "connectionLost": "Verbinding verloren",
     "deviceGone": "Het apparaat is niet meer bereikbaar",
+    "fingerprintMismatch": "Het apparaat op {ip} is niet het opgeslagen favoriete apparaat",
     "httpError": "{name} antwoordde met fout {status}",
     "invalidAnswer": "De ontvanger stuurde een ongeldig antwoord",
     "largerThanAnnounced": "Groter dan aangekondigd",

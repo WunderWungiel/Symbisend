@@ -22,6 +22,7 @@
     "connectionBroke": "കണക്ഷൻ മുറിഞ്ഞു",
     "connectionLost": "കണക്ഷൻ നഷ്ടപ്പെട്ടു",
     "deviceGone": "ഉപകരണം ലഭ്യമല്ല",
+    "fingerprintMismatch": "{ip} എന്ന വിലാസത്തിലുള്ള ഉപകരണം സംരക്ഷിച്ച പ്രിയപ്പെട്ട ഉപകരണമല്ല",
     "httpError": "{name} പിശക് {status} ഉപയോഗിച്ച് മറുപടി നൽകി",
     "invalidAnswer": "സ്വീകർത്താവ് അസാധുവായ മറുപടി അയച്ചു",
     "largerThanAnnounced": "അറിയിച്ചതിലും വലുത്",

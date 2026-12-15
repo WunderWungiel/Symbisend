@@ -22,6 +22,7 @@
     "connectionBroke": "Povezava je bila prekinjena",
     "connectionLost": "Povezava izgubljena",
     "deviceGone": "Naprava ni več dosegljiva",
+    "fingerprintMismatch": "Naprava na naslovu {ip} ni shranjena priljubljena naprava",
     "httpError": "{name}: odgovor z napako {status}",
     "invalidAnswer": "Prejemnik je poslal neveljaven odgovor",
     "largerThanAnnounced": "Večja od napovedane",
