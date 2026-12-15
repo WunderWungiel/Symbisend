@@ -38,11 +38,13 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     qsrand(QDateTime::currentDateTime().toTime_t() ^ quintptr(app.data()));
 
     Logger::install();
+    Settings settings;
+    Logger::instance()->setFileLogging(settings.debugLogging());
     qDebug() << "Symbisend starting, Qt runtime" << qVersion() << "(built with" << QT_VERSION_STR << ")";
-    qDebug() << "Log file:" << Logger::instance()->logFilePath();
+    if (Logger::instance()->fileLogging())
+        qDebug() << "Log file:" << Logger::instance()->logFilePath();
     TlsRandom::init();
 
-    Settings settings;
     // The UI's strings; follows settings.language.
     I18n i18n(&settings);
     Picker picker;

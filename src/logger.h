@@ -34,8 +34,9 @@ private:
     QStringList m_lines;
 };
 
-// Captures qDebug/qWarning output: writes it to a log file and keeps the last
-// lines in memory so QML can show them on a debug page.
+// Captures qDebug/qWarning output: keeps the last lines in memory so QML can
+// show them on the Log page, and optionally writes them to a log file (off by
+// default; Settings::debugLogging turns it on).
 //
 // The message handler may be called from any thread (Qt 4.8 runs
 // QNetworkAccessManager's HTTP code in a worker thread), so new lines are
@@ -48,7 +49,7 @@ class Logger : public QObject
     Q_PROPERTY(QString logText READ logText NOTIFY logChanged)
     // LogModel with the last lines; use as a ListView model.
     Q_PROPERTY(QObject *model READ model CONSTANT)
-    Q_PROPERTY(QString logFilePath READ logFilePath CONSTANT)
+    Q_PROPERTY(QString logFilePath READ logFilePath NOTIFY fileLoggingChanged)
 
 public:
     static Logger *instance();
@@ -56,12 +57,19 @@ public:
 
     QString logText() const;
     QObject *model() const { return m_model; }
+    // Empty until file logging has been turned on.
     QString logFilePath() const;
+    bool fileLogging() const;
 
     Q_INVOKABLE void clear();
 
+public slots:
+    // Opens (truncating) log.txt in the default folder, or closes it.
+    void setFileLogging(bool on);
+
 signals:
     void logChanged();
+    void fileLoggingChanged();
 
 private slots:
     void scheduleNotify();
@@ -75,6 +83,7 @@ private:
     mutable QMutex m_mutex; // recursive: a warning raised while logging must not deadlock
     QStringList m_pending;  // lines not yet in the model (guarded by m_mutex)
     QFile m_file;           // guarded by m_mutex
+    QString m_logPath;      // guarded by m_mutex
     bool m_inHandler;       // same-thread recursion guard (other threads block on m_mutex)
     bool m_notifyPending;   // a flush is scheduled (guarded by m_mutex)
     QTimer m_notifyTimer;

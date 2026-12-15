@@ -234,6 +234,12 @@ Page {
                 title: i18n.t("deviceDetailsPage.logs.title") + i18n.rev
                 onClicked: page.logRequested()
             }
+            SettingsSwitch {
+                title: i18n.t("symbisend.settings.debugLogging") + i18n.rev
+                subTitle: i18n.t("symbisend.settings.debugLoggingHint") + i18n.rev
+                checked: settings.debugLogging
+                onToggled: settings.debugLogging = value
+            }
             SettingsItem {
                 title: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
                 onClicked: restoreDialog.open()

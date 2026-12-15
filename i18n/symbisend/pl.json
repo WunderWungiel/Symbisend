@@ -95,6 +95,8 @@
     "changePin": "Dotknij, aby zmienić PIN",
     "chooseFolder": "Wybierz folder...",
     "createChecksumsHint": "Wolniejszy start przy dużych plikach",
+    "debugLogging": "Logowanie debugowania",
+    "debugLoggingHint": "Zapisuj log.txt w folderze pobierania",
     "restore": "Przywróć",
     "restoreDefaults": "Przywróć domyślne",
     "restoreDefaultsContent": "Wszystkie ustawienia wrócą do wartości domyślnych, a PIN zostanie usunięty. Nazwa urządzenia, ulubione i historia pozostaną.",

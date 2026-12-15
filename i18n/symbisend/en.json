@@ -96,6 +96,8 @@
     "changePin": "Tap to change the PIN",
     "chooseFolder": "Choose folder...",
     "createChecksumsHint": "Slower start with large files",
+    "debugLogging": "Debug logging",
+    "debugLoggingHint": "Write log.txt to the download folder",
     "restore": "Restore",
     "restoreDefaults": "Restore defaults",
     "restoreDefaultsContent": "All settings go back to their defaults, and the PIN is removed. Your device name, favourites and history stay.",

@@ -4,6 +4,7 @@
 #include "logger.h"
 
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
 #include <QMetaObject>
 #include <QMutexLocker>
@@ -96,13 +97,6 @@ Logger::Logger(QObject *parent)
     : QObject(parent), m_mutex(QMutex::Recursive), m_inHandler(false), m_notifyPending(false),
       m_model(new LogModel(kMaxLines, this))
 {
-    m_file.setFileName(pickLogDir() + QLatin1String("/log.txt"));
-    // Keep only the current session's log. Unbuffered: every line leaves the
-    // app at once, so a crash loses nothing, without a flush to disk per line
-    // (that costs about 15 ms each on the phone, on the UI thread).
-    m_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text
-                | QIODevice::Unbuffered);
-
     m_notifyTimer.setSingleShot(true);
     m_notifyTimer.setInterval(kNotifyDelayMs);
     connect(&m_notifyTimer, SIGNAL(timeout()), this, SLOT(flushPending()));
@@ -130,7 +124,48 @@ QString Logger::logText() const
 
 QString Logger::logFilePath() const
 {
-    return m_file.fileName();
+    QMutexLocker lock(&m_mutex);
+    return m_logPath;
+}
+
+bool Logger::fileLogging() const
+{
+    QMutexLocker lock(&m_mutex);
+    return m_file.isOpen();
+}
+
+// Called from the GUI thread (Settings::debugLogging).
+void Logger::setFileLogging(bool on)
+{
+    QString path;
+    bool failed = false;
+    {
+        QMutexLocker lock(&m_mutex);
+        if (on == m_file.isOpen())
+            return;
+        if (!on) {
+            m_file.close();
+            m_logPath.clear();
+        } else {
+            path = pickLogDir() + QLatin1String("/log.txt");
+            m_file.setFileName(path);
+            // Keep only the current session's log. Unbuffered: every line
+            // leaves the app at once, so a crash loses nothing, without a
+            // flush to disk per line (that costs about 15 ms each on the
+            // phone, on the UI thread). Only when the user turned debug
+            // logging on.
+            if (m_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text
+                            | QIODevice::Unbuffered)) {
+                m_logPath = path;
+            } else {
+                m_logPath.clear();
+                failed = true;
+            }
+        }
+    }
+    if (failed)
+        qWarning() << "Logger: cannot open log file" << path;
+    emit fileLoggingChanged();
 }
 
 void Logger::clear()

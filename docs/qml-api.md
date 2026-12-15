@@ -126,6 +126,9 @@ General:
   (each page has `property bool platformInverted: settings.theme == "light"`).
 - `language` (string) — `"system"` (default: the phone's language) or one of
   `i18n.languageCodes` (`"pl"`, `"pt-BR"`, ...). Applied at once, see `i18n`.
+- `debugLogging` (bool, default false) — write the debug log to `logger.logFilePath` as
+  well as keeping the last ~300 lines in memory. Off by default; takes effect at once.
+  Restored to off by `restoreDefaults()`.
 
 Receive:
 - `quickSave` (bool, default false) — offers of files are accepted at once, without the
@@ -201,7 +204,7 @@ Native pickers. Their results go straight into `selection` (connected in `main.c
 - The two `pick*()` methods return immediately; on confirm the result arrives as signal
   `filesPicked(paths)` (list of native paths, e.g. `E:\Images\a.jpg`) or
   `folderPicked(path)`, and is added to `selection`. Nothing is emitted on cancel.
-- `clipboardText()` → string — the clipboard's text (`""` if empty); also logged. Not
+- `clipboardText()` → string — the clipboard's text (`""` if empty). Not
   added to the selection by itself: call `selection.addText()`.
 - `copyText(text)` — puts text on the clipboard
 - `clipboardHasText` (bool) — whether the clipboard holds text (enable/disable Paste).
@@ -246,7 +249,7 @@ out), or the drives (Symbian: no D: or Z:, and drives that can't be read, e.g. a
 slot, are hidden; Windows: every drive; elsewhere the browser starts in the home folder and
 `/` is the top). Only files can be checked (the Folder button adds a whole folder); check
 marks are kept while moving between folders. Listing happens on the
-UI thread, logged as `FolderModel: listed … in N ms`.
+UI thread.
 
 | role           | type   | example                                       |
 |----------------|--------|-----------------------------------------------|
@@ -284,8 +287,8 @@ image picker). Symbian: `Data/Images`, `Data/Videos`, `Images`, `Videos`, `DCIM`
 folders. The scan visits one folder per event-loop turn, so it never blocks the UI; at most
 4 levels deep, 400 folders, 4000 files. Folders starting with `.` or `_` (such as
 `_PAlbTN`) are skipped. Photos: `jpg`, `jpeg`, `png`, `bmp`, `gif`; videos: `mp4`, `m4v`,
-`3gp`, `3g2`, `mov`, `avi`, `mkv`, `wmv`. Logged: `Gallery: scanning [...]`,
-`Gallery: skipping <folder>`, `Gallery: listed N photos and M videos from F folders in T ms`.
+`3gp`, `3g2`, `mov`, `avi`, `mkv`, `wmv`. A finished scan logs
+`Gallery: listed N photos and M videos from F folders in T ms`.
 
 | role          | type   | example                                              |
 |---------------|--------|------------------------------------------------------|
@@ -322,11 +325,10 @@ is still being processed by the system when first asked for). They are
 kept as small JPEGs in the app's private folder, `thumbnails/` (keyed by path, size and
 date, so a changed file gets a new one; no size limit). Where the service can't be
 loaded, or elsewhere than Symbian, every row has `thumbFailed` true from the start. The
-earlier cache (`thumbs/`) is deleted at startup. Logged: `Thumbs: loaded
-thumbnailmanager.dll` / `cannot load thumbnailmanager.dll, error E`, `Thumbs: thumbnail
-service ready` / `cannot open the thumbnail service, error E`, `Thumbs: first thumbnail
-W x H in T ms`, `Thumbs: made N (avg X ms), failed N` (every 25th), `Thumbs: none for
-<path> error E after T ms`, `Thumbs: no answer for <path> in 20 s, cancelled`.
+earlier cache (`thumbs/`) is deleted at startup. Failures are logged as warnings, e.g.
+`Thumbs: cannot load thumbnailmanager.dll, error E`, `Thumbs: cannot open the thumbnail
+service, error E`, `Thumbs: none for <path> error E after T ms`, `Thumbs: no answer for
+<path> in 20 s, cancelled`.
 
 ## `sender` — sending the selection to a device
 One transfer at a time (LocalSend v2: `prepare-upload`, then the accepted files one by
@@ -622,9 +624,13 @@ Texts that C++ hands to QML (`errorText`, `nameError()`, device `logs`, the pick
 titles) are translated when they are made, so they stay in the language they were made in.
 
 ## `logger` — debug log
+The last ~300 lines are always kept in memory. Writing `log.txt` to disk is opt-in
+through `settings.debugLogging` (default off); while it is off, nothing is written.
 - `model` — list model of the last ~300 lines, oldest first, role `line` (string). Use it
   as a ListView model: lines arrive in batches (every ~200 ms at most), and only new lines
   are added, so the view doesn't re-layout the whole log.
 - `logText` (string, the same lines joined with newlines; rebuilt on every read, so
-  prefer `model` for display), `logFilePath` (string), `clear()`
-- Signal `logChanged()` after every batch and after `clear()`.
+  prefer `model` for display), `logFilePath` (string; empty while file logging is off),
+  `clear()` — clears the in-memory log only.
+- Signals: `logChanged()` after every batch and after `clear()`; `fileLoggingChanged()`
+  when file logging is turned on or off.

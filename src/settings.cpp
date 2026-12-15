@@ -4,6 +4,7 @@
 #include "settings.h"
 
 #include "i18n.h"
+#include "logger.h"
 #include <QDebug>
 #include <QDir>
 #include <QHostAddress>
@@ -20,6 +21,7 @@
 static const char *kAdvancedSettingsKey = "general/advancedSettings";
 static const char *kThemeKey = "general/theme";
 static const char *kLanguageKey = "general/language";
+static const char *kDebugLoggingKey = "general/debugLogging";
 static const char *kQuickSaveKey = "receive/quickSave";
 static const char *kQuickSaveFromFavoritesKey = "receive/quickSaveFromFavorites";
 static const char *kRequirePinKey = "receive/requirePin";
@@ -63,6 +65,7 @@ Settings::Settings(QObject *parent)
     m_language = s.value(QLatin1String(kLanguageKey), QLatin1String("system")).toString();
     if (m_language.isEmpty())
         m_language = QLatin1String("system");
+    m_debugLogging = s.value(QLatin1String(kDebugLoggingKey), false).toBool();
     m_quickSave = s.value(QLatin1String(kQuickSaveKey), false).toBool();
     m_quickSaveFromFavorites = s.value(QLatin1String(kQuickSaveFromFavoritesKey), false).toBool();
     m_requirePin = s.value(QLatin1String(kRequirePinKey), false).toBool();
@@ -88,18 +91,6 @@ Settings::Settings(QObject *parent)
     if (m_discoveryTimeout < 1 || m_discoveryTimeout > kMaxDiscoveryTimeoutMs)
         m_discoveryTimeout = kDefaultDiscoveryTimeoutMs;
     m_encryption = s.value(QLatin1String(kEncryptionKey), true).toBool();
-    qDebug() << "Settings: advanced" << m_advancedSettings
-             << "theme" << m_theme << "language" << m_language
-             << "quickSave" << m_quickSave
-             << "quickSaveFromFavorites" << m_quickSaveFromFavorites << "requirePin" << m_requirePin
-             << "saveMediaToGallery" << m_saveMediaToGallery
-             << "autoFinish" << m_autoFinish << "saveToHistory" << m_saveToHistory
-             << "receiveViaLinkAutoAccept" << m_receiveViaLinkAutoAccept
-             << "verifyChecksums" << m_verifyChecksums
-             << "createChecksums" << m_createChecksums
-             << "port" << m_port << "multicastGroup" << m_multicastGroup
-             << "discoveryTimeout" << m_discoveryTimeout
-             << "encryption" << m_encryption;
 
     m_custom = s.value(QLatin1String(kDownloadFolderKey)).toString();
     updateDownloadFolder();
@@ -111,7 +102,6 @@ bool Settings::store(const char *key, bool *member, bool value)
         return false;
     *member = value;
     QSettings().setValue(QLatin1String(key), value);
-    qDebug() << "Settings:" << key << "=" << value;
     return true;
 }
 
@@ -121,16 +111,15 @@ bool Settings::store(const char *key, QString *member, const QString &value)
         return false;
     *member = value;
     QSettings().setValue(QLatin1String(key), value);
-    qDebug() << "Settings:" << key << "=" << value;
     return true;
 }
 
 void Settings::restoreDefaults()
 {
-    qDebug() << "Settings: restoring the defaults";
     setAdvancedSettings(false);
     setTheme(QLatin1String("dark"));
     setLanguage(QLatin1String("system"));
+    setDebugLogging(false);
     setQuickSave(false);
     setQuickSaveFromFavorites(false);
     setRequirePin(false);
@@ -172,6 +161,14 @@ void Settings::setLanguage(const QString &language)
         emit languageChanged();
 }
 
+void Settings::setDebugLogging(bool on)
+{
+    if (!store(kDebugLoggingKey, &m_debugLogging, on))
+        return;
+    Logger::instance()->setFileLogging(on);
+    emit debugLoggingChanged();
+}
+
 void Settings::setQuickSave(bool on)
 {
     if (store(kQuickSaveKey, &m_quickSave, on))
@@ -196,7 +193,6 @@ void Settings::setRequirePin(bool on)
     if (!on && !m_pin.isEmpty()) {
         m_pin.clear();
         QSettings().remove(QLatin1String(kPinKey));
-        qDebug() << "Settings: PIN cleared";
         emit pinChanged();
     }
 }
@@ -210,9 +206,7 @@ void Settings::setPin(const QString &pin)
         return;
     }
     m_pin = pin;
-    // Not through store(): keep the PIN itself out of the log.
     QSettings().setValue(QLatin1String(kPinKey), m_pin);
-    qDebug() << "Settings: PIN set," << m_pin.length() << "characters";
     emit pinChanged();
 }
 
@@ -262,7 +256,6 @@ void Settings::setPort(int port)
         return;
     m_port = port;
     QSettings().setValue(QLatin1String(kPortKey), port);
-    qDebug() << "Settings: port" << port;
     emit portChanged();
 }
 
@@ -292,7 +285,6 @@ void Settings::setDiscoveryTimeout(int ms)
         return;
     m_discoveryTimeout = ms;
     QSettings().setValue(QLatin1String(kDiscoveryTimeoutKey), ms);
-    qDebug() << "Settings: discovery timeout" << ms << "ms";
     emit discoveryTimeoutChanged();
 }
 
@@ -317,7 +309,6 @@ QString Settings::defaultDownloadFolder()
         QString path = QString::fromLatin1(candidates[i]);
         if (QDir(path.left(3)).exists() && QDir().mkpath(path))
             return path;
-        qDebug() << "Settings: default download folder" << path << "not usable";
     }
     return QLatin1String("C:/Data/download/Symbisend");
 #else
@@ -360,8 +351,6 @@ void Settings::updateDownloadFolder()
 
     if (folder != m_downloadFolder) {
         m_downloadFolder = folder;
-        qDebug() << "Settings: download folder" << m_downloadFolder
-                 << (m_custom.isEmpty() ? "(default)" : "(chosen)");
         emit downloadFolderChanged();
     }
 }
@@ -380,7 +369,6 @@ void Settings::resetDownloadFolder()
 {
     if (m_custom.isEmpty())
         return;
-    qDebug() << "Settings: download folder reset to default";
     m_custom.clear();
     QSettings().remove(QLatin1String(kDownloadFolderKey));
     updateDownloadFolder();
@@ -403,7 +391,6 @@ void Settings::runFolderPicker()
 
 QString Settings::chooseFolder(const QString &startFolder, const QString &title)
 {
-    qDebug() << "Settings: opening folder picker at" << startFolder;
     QString picked;
 
 #ifdef Q_OS_SYMBIAN
@@ -433,11 +420,8 @@ QString Settings::chooseFolder(const QString &startFolder, const QString &title)
     picked = QFileDialog::getExistingDirectory(0, title, startFolder);
 #endif
 
-    if (picked.isEmpty()) {
-        qDebug() << "Settings: folder picker cancelled";
+    if (picked.isEmpty())
         return QString();
-    }
-    qDebug() << "Settings: picked folder" << picked;
     QString result = QDir::cleanPath(QDir::fromNativeSeparators(picked));
     if (result.length() == 2 && result.at(1) == QLatin1Char(':'))
         result += QLatin1Char('/');

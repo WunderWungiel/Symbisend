@@ -25,6 +25,8 @@ class Settings : public QObject
     // General
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+    // Writes the debug log to a file as well as keeping it in memory (see Logger).
+    Q_PROPERTY(bool debugLogging READ debugLogging WRITE setDebugLogging NOTIFY debugLoggingChanged)
 
     // Receive
     Q_PROPERTY(bool quickSave READ quickSave WRITE setQuickSave NOTIFY quickSaveChanged)
@@ -81,6 +83,8 @@ public:
     // "system" (default) or a language code ("pl", "pt-BR"); see I18n.
     QString language() const { return m_language; }
     void setLanguage(const QString &language);
+    bool debugLogging() const { return m_debugLogging; }
+    void setDebugLogging(bool on);
 
     bool quickSave() const { return m_quickSave; }
     void setQuickSave(bool on);
@@ -144,6 +148,7 @@ signals:
     void advancedSettingsChanged();
     void themeChanged();
     void languageChanged();
+    void debugLoggingChanged();
     void quickSaveChanged();
     void quickSaveFromFavoritesChanged();
     void requirePinChanged();
@@ -174,6 +179,7 @@ private:
     bool m_advancedSettings;
     QString m_theme;
     QString m_language;
+    bool m_debugLogging;
     bool m_quickSave;
     bool m_quickSaveFromFavorites;
     bool m_requirePin;
