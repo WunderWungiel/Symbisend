@@ -63,10 +63,19 @@ Properties: `count` (int).  Methods: `clear()`.
   runs `discover()`. Ignored while `scanning`.
 - `announce()` — just the announcement, `scan()` — just the subnet scan. Going online only
   announces.
-- `lookUp(ip, port)` — asks the device at that address who it is (`/register`, https then
-  http; `port` 0 or left out = the default port). A device that answers joins `peerModel`
-  (`source` = `address`). Signal `lookUpFinished(ip, fingerprint, error)` when done:
-  `fingerprint` is `""` and `error` says why if nothing usable answered.
+- `lookUp(ip, port, expectedFingerprint)` → lookup ID (number) — asks the device at that
+  address who it is (`/register`, https then http; `port` 0 or left out = the default port;
+  `expectedFingerprint` left out or `""` = accept any device). Returns an ID that stays the
+  same across the https-to-http fallback; signal `lookUpFinished(lookupId, ip, fingerprint,
+  error)` carries it when the lookup ends (success, timeout or connection lost). Compare it
+  with the returned ID to ignore a cancelled or unrelated lookup at the same address.
+  `fingerprint` is `""` and `error` says why if nothing usable answered. A device that
+  answers joins `peerModel` (`source` = `address`). With a non-empty
+  `expectedFingerprint`, over https the peer's certificate must have that fingerprint
+  (a mismatch is an error and is not retried over http); over http the fingerprint the
+  peer advertises must match (a compatibility check, not authentication). A mismatch adds
+  nothing to `peerModel` and returns an error. Sending to or probing a favourite passes its
+  saved fingerprint; manual address entry and adding a favourite by address leave it empty.
 - `startServer()`, `stopServer()`, `restartServer()` — the HTTP server and the multicast
   listener together (whether others can find us / send to us); `serverRunning` reflects
   the result. While stopped we don't announce ourselves, but `discover()` and `scan()`
@@ -333,10 +342,13 @@ checksum mismatch (422) is sent again first, 3 uploads in all.
   also joins `peerModel`, `source` = `address`), then as after `send()`. Returns false only
   when already busy or offline; no device at that address ends in state `failed`.
 - `sendToFavorite(fingerprint)` → bool — the same for a favourite, at its stored address
-  and port. Like the official app it sends to whichever device answers there, so if
-  another device has taken the address, the files go to that one. `peerAlias` is the
-  favourite's name meanwhile, then the name of the device that answered. Also false for a
-  fingerprint that isn't a favourite (`errorText` stays as it was).
+  and port, but verifying that the device there still is the favourite (its saved
+  fingerprint: over https by its certificate, over http by the fingerprint it advertises).
+  If another device has taken the address, the send stops in state `failed` before
+  `prepare-upload`, even if that device uses the same alias; the selection stays. Editing
+  a favourite's address keeps the saved fingerprint, and the next send verifies it.
+  `peerAlias` is the favourite's name meanwhile, then the name of the device that answered.
+  Also false for a fingerprint that isn't a favourite (`errorText` stays as it was).
 - `cancel()` — stops a running transfer and tells the receiver.
 - `submitPin(pin)` — in state `pin`: asks again with that PIN.
 - `state` (string):
@@ -544,11 +556,14 @@ device's own in `peerModel` (`displayName`), `sender`, `receiver` and `history`.
 - Signal `favoritesChanged(fingerprint)` — after `add`, `remove` or an automatic rename;
   call `contains()` / `favorite()` again (they don't notify by themselves).
 - `FavoriteDialog.qml` is the "Add to favourites" dialog (`openFor(peerModel.peer(...))`,
-  or `openNew()` to type in an address: Confirm then runs `discovery.lookUp()`, `lookingUp`
-  is true meanwhile, and a device that can't be reached shows the error and reopens the
-  dialog) and the "Edit favourite" one (`openEdit(favorites.favorite(...))`). An edit with
-  an empty name while the device's own alias is unknown keeps the stored name (automatic,
-  updated when the device is discovered again).
+  or `openNew()` to type in an address: Confirm then runs `discovery.lookUp()` without an
+  expected fingerprint, `lookingUp` is true meanwhile, and a device that can't be reached
+  shows the error and reopens the dialog; it matches the returned lookup ID so a cancelled
+  or unrelated lookup can't add a favourite) and the "Edit favourite" one
+  (`openEdit(favorites.favorite(...))`, which keeps the saved fingerprint, so it works
+  offline and the next send verifies the address). An edit with an empty name while the
+  device's own alias is unknown keeps the stored name (automatic, updated when the device
+  is discovered again).
 - `FavoritesPage.qml` lists them (heart button next to Refresh on the Send page). Tapping
   a row closes the page and sends the selection there (signal `sendRequested(fingerprint)`,
   passed on by `main.qml` to `SendPage.sendToFavorite()`), or says that nothing is selected.

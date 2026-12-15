@@ -59,7 +59,7 @@ Discovery::Discovery(DeviceInfo *device, PeerModel *peers, FavoritesModel *favor
       m_udp(0),
       m_nam(new QNetworkAccessManager(this)),
       m_scanTotal(0), m_scanDone(0), m_activeScanJobs(0), m_activeFavoriteJobs(0),
-      m_scanning(false), m_confirmed(false), m_serverEnabled(true),
+      m_nextLookUpId(0), m_scanning(false), m_confirmed(false), m_serverEnabled(true),
       m_linkActive(false), m_linkEncrypted(false), m_healDelayMs(kHealMinDelayMs)
 {
     m_device->setHttps(wantHttps()); // until the server actually starts
@@ -353,10 +353,13 @@ void Discovery::abortJobs()
     // it would leak with its connection if it never reports finished();
     // deleteLater() twice is harmless if it does.
     QList<QNetworkReply *> replies = m_jobs.keys();
-    QStringList lookUps;
+    QList<quint32> lookUpIds;
+    QStringList lookUpIps;
     foreach (const Job &job, m_jobs) {
-        if (job.kind == LookUpJob)
-            lookUps.append(job.ip);
+        if (job.kind == LookUpJob) {
+            lookUpIds.append(job.lookUpId);
+            lookUpIps.append(job.ip);
+        }
     }
     m_jobs.clear();
     foreach (QNetworkReply *reply, replies) {
@@ -373,8 +376,9 @@ void Discovery::abortJobs()
         m_scanning = false;
         emit scanningChanged();
     }
-    foreach (const QString &ip, lookUps)
-        emit lookUpFinished(ip, QString(), I18n::text("symbisend.errors.connectionLost"));
+    for (int i = 0; i < lookUpIds.size(); ++i)
+        emit lookUpFinished(lookUpIds.at(i), lookUpIps.at(i), QString(),
+                            I18n::text("symbisend.errors.connectionLost"));
 }
 
 // A reply that already failed is about to emit finished() by itself; aborting
@@ -433,7 +437,8 @@ void Discovery::discover()
         m_burstTimer.start();
     }
     foreach (const Favorite &favorite, m_favorites->favorites())
-        startJob(FavoriteJob, favorite.ip, favorite.port, QLatin1String("https"));
+        startJob(FavoriteJob, favorite.ip, favorite.port, QLatin1String("https"),
+                 favorite.fingerprint);
     if (m_activeFavoriteJobs == 0)
         m_graceTimer.start();
 }
@@ -627,12 +632,20 @@ void Discovery::scanSubnet()
     pumpScanQueue();
 }
 
-void Discovery::lookUp(const QString &ip, int port)
+quint32 Discovery::lookUp(const QString &ip, int port, const QString &expectedFingerprint)
 {
     if (port == 0)
         port = m_settings->port();
-    qDebug() << "Discovery: looking up" << ip << "port" << port;
-    startJob(LookUpJob, ip, port, QLatin1String("https"));
+    if (++m_nextLookUpId == 0)
+        ++m_nextLookUpId; // 0 is not a valid ID
+    const quint32 lookupId = m_nextLookUpId;
+    qDebug() << "Discovery: looking up" << ip << "port" << port
+             << (expectedFingerprint.isEmpty() ? QString()
+                                               : QString("expected ") + expectedFingerprint.toUpper())
+             << "(lookup" << lookupId << ")";
+    startJob(LookUpJob, ip, port, QLatin1String("https"), expectedFingerprint,
+             false, QString(), lookupId);
+    return lookupId;
 }
 
 void Discovery::pumpScanQueue()
@@ -644,7 +657,7 @@ void Discovery::pumpScanQueue()
 
 void Discovery::startJob(JobKind kind, const QString &ip, int port, const QString &protocol,
                          const QString &expectedFingerprint, bool udpFallback,
-                         const QString &announcer)
+                         const QString &announcer, quint32 lookUpId)
 {
     QUrl url;
     url.setScheme(protocol);
@@ -671,6 +684,7 @@ void Discovery::startJob(JobKind kind, const QString &ip, int port, const QStrin
     job.udpFallback = udpFallback;
     job.certRejected = false;
     job.announcer = announcer;
+    job.lookUpId = lookUpId;
     m_jobs.insert(reply, job);
     if (kind == ScanJob)
         ++m_activeScanJobs;
@@ -742,7 +756,7 @@ void Discovery::onScanTick()
             if (--m_activeFavoriteJobs == 0)
                 m_graceTimer.start();
         } else if (job.kind == LookUpJob) {
-            emit lookUpFinished(job.ip, QString(), notFoundError(job.ip));
+            emit lookUpFinished(job.lookUpId, job.ip, QString(), notFoundError(job.ip));
         } else if (job.kind == AnnounceReplyJob) {
             m_recentReplies.remove(job.announcer);
         }
@@ -826,7 +840,8 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
                    << ", accessible" << int(m_nam->networkAccessible()) << ") - stopping scan";
         abortJobs();
         if (job.kind == LookUpJob)
-            emit lookUpFinished(job.ip, QString(), I18n::text("symbisend.errors.connectionLost"));
+            emit lookUpFinished(job.lookUpId, job.ip, QString(),
+                                I18n::text("symbisend.errors.connectionLost"));
         return;
     }
 
@@ -857,7 +872,24 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
             map.insert(QLatin1String("fingerprint"), certFingerprint);
         if (ok)
             fingerprint = map.value(QLatin1String("fingerprint")).toString();
-        if (ok && fingerprint != m_device->fingerprint()) {
+        // Over http there is no certificate to prove the identity, so a
+        // pinned lookup only checks the fingerprint the device advertises.
+        if (ok && job.protocol == QLatin1String("http")
+                && !job.expectedFingerprint.isEmpty()
+                && fingerprint.toUpper() != job.expectedFingerprint.toUpper()) {
+            qWarning() << "Discovery:" << job.ip << "http fingerprint mismatch: expected"
+                       << job.expectedFingerprint.toUpper() << "got"
+                       << (fingerprint.isEmpty() ? QString::fromLatin1("none") : fingerprint)
+                       << "- ignored";
+            job.certRejected = true;
+            fingerprint.clear();
+        } else if (ok && job.protocol == QLatin1String("http")
+                   && !job.expectedFingerprint.isEmpty()) {
+            // Keep the peer under the saved identity, whatever case the body used.
+            fingerprint = job.expectedFingerprint.toUpper();
+            map.insert(QLatin1String("fingerprint"), fingerprint);
+        }
+        if (ok && !job.certRejected && fingerprint != m_device->fingerprint()) {
             map.insert(QLatin1String("protocol"), job.protocol); // the one that actually worked
             map.insert(QLatin1String("port"), job.port);
             const char *source = job.kind == ScanJob ? "scan"
@@ -873,10 +905,11 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
     } else if (job.kind != AnnounceReplyJob && job.protocol == QLatin1String("https")
                && !job.timedOut && looksLikePlainHttpServer(error)) {
         // Something answered, but not with TLS: probably a LocalSend instance
-        // with encryption disabled. Retry over HTTP.
+        // with encryption disabled. Retry over HTTP with the same lookup ID.
         qDebug() << "Discovery:" << job.ip << "https failed (" << int(error) << reply->errorString()
                  << ") - trying http";
-        startJob(job.kind, job.ip, job.port, QLatin1String("http"));
+        startJob(job.kind, job.ip, job.port, QLatin1String("http"), job.expectedFingerprint,
+                 job.udpFallback, job.announcer, job.lookUpId);
         return;
     } else if (!isNothingThere(error, job.timedOut) || job.kind != ScanJob) {
         qDebug() << "Discovery:" << job.ip << job.protocol << "failed:" << int(error)
@@ -904,7 +937,7 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
             why = notFoundError(job.ip);
         else if (fingerprint == m_device->fingerprint())
             why = I18n::text("symbisend.errors.ownAddress");
-        emit lookUpFinished(job.ip, why.isEmpty() ? fingerprint : QString(), why);
+        emit lookUpFinished(job.lookUpId, job.ip, why.isEmpty() ? fingerprint : QString(), why);
     }
 
     if (job.kind == ScanJob) {

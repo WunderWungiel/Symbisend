@@ -65,8 +65,12 @@ public:
 
     // Asks the device at this address who it is (POST /register, like the
     // official app's "Enter address"; https, then http), which also adds it
-    // to the peer list. Ends with lookUpFinished(). Port 0 = the default port.
-    Q_INVOKABLE void lookUp(const QString &ip, int port = 0);
+    // to the peer list. Ends with lookUpFinished() carrying the returned
+    // lookup ID. Port 0 = the default port. A non-empty expectedFingerprint
+    // requires the peer to have that identity: over https its certificate
+    // must match; over http the fingerprint it advertises must match.
+    Q_INVOKABLE quint32 lookUp(const QString &ip, int port = 0,
+                               const QString &expectedFingerprint = QString());
 
     // Our HTTP server + multicast listener, i.e. whether others can find us
     // and send to us. Stopping is not persisted: the server runs again after
@@ -95,7 +99,9 @@ signals:
     void scanProgressChanged();
     void statusChanged();
     // After lookUp(): the device's fingerprint, or what went wrong in error.
-    void lookUpFinished(const QString &ip, const QString &fingerprint, const QString &error);
+    // lookupId is the ID returned by lookUp(), also across its http fallback.
+    void lookUpFinished(quint32 lookupId, const QString &ip, const QString &fingerprint,
+                        const QString &error);
 
 private slots:
     void onOnlineChanged();
@@ -123,13 +129,16 @@ private:
         QString protocol;
         QDateTime deadline;
         bool timedOut;
-        // https: the fingerprint the peer's certificate must have (the one it
-        // multicast); empty = accept any valid one (subnet scan, lookUp()).
+        // The fingerprint the peer must have (the one it multicast, or a
+        // favourite's saved one): over https its certificate's, over http its
+        // advertised one. Empty = accept any (subnet scan, manual lookUp).
         QString expectedFingerprint;
         bool udpFallback;  // reply via UDP if the register fails (announcements)
-        bool certRejected; // its certificate was refused
+        bool certRejected; // its certificate (or http advertised fingerprint) was refused
         // AnnounceReplyJob: the multicast's fingerprint (m_recentReplies key).
         QString announcer;
+        // LookUpJob: the ID returned by lookUp().
+        quint32 lookUpId;
     };
 
     bool wantHttps() const;
@@ -142,7 +151,8 @@ private:
     static void abortReply(QNetworkReply *reply);
     void startJob(JobKind kind, const QString &ip, int port, const QString &protocol,
                   const QString &expectedFingerprint = QString(),
-                  bool udpFallback = false, const QString &announcer = QString());
+                  bool udpFallback = false, const QString &announcer = QString(),
+                  quint32 lookUpId = 0);
     void scanSubnet();
     void pumpScanQueue();
     void replyViaUdp();
@@ -169,6 +179,7 @@ private:
     int m_scanDone;
     int m_activeScanJobs;
     int m_activeFavoriteJobs;
+    quint32 m_nextLookUpId;
     bool m_scanning;
     bool m_confirmed;      // a device was confirmed since discover() started
     bool m_serverEnabled;  // false after stopServer() until startServer()

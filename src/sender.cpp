@@ -51,6 +51,7 @@ Sender::Sender(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
       m_discovery(discovery), m_settings(settings),
       m_nam(new QNetworkAccessManager(this)),
       m_state(QLatin1String("idle")),
+      m_lookUpId(0),
       m_pinSent(false),
       m_certRejected(false),
       m_reply(0),
@@ -64,8 +65,8 @@ Sender::Sender(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
             this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
 #endif
     connect(m_network, SIGNAL(onlineChanged()), this, SLOT(onOnlineChanged()));
-    connect(m_discovery, SIGNAL(lookUpFinished(QString,QString,QString)),
-            this, SLOT(onLookUpFinished(QString,QString,QString)));
+    connect(m_discovery, SIGNAL(lookUpFinished(quint32,QString,QString,QString)),
+            this, SLOT(onLookUpFinished(quint32,QString,QString,QString)));
     m_tick.setInterval(kTickMs);
     connect(&m_tick, SIGNAL(timeout()), this, SLOT(onTick()));
     m_hashTimer.setInterval(0);
@@ -133,7 +134,7 @@ bool Sender::send(const QString &fingerprint)
 
 bool Sender::sendToAddress(const QString &ip)
 {
-    return lookUpAndSend(ip, 0, ip); // the name until we know better
+    return lookUpAndSend(ip, 0, ip, QString()); // the name until we know better
 }
 
 bool Sender::sendToFavorite(const QString &fingerprint)
@@ -143,10 +144,11 @@ bool Sender::sendToFavorite(const QString &fingerprint)
         qWarning() << "Sender: not a favourite:" << fingerprint;
         return false;
     }
-    return lookUpAndSend(favorite.ip, favorite.port, favorite.alias);
+    return lookUpAndSend(favorite.ip, favorite.port, favorite.alias, favorite.fingerprint);
 }
 
-bool Sender::lookUpAndSend(const QString &ip, int port, const QString &name)
+bool Sender::lookUpAndSend(const QString &ip, int port, const QString &name,
+                           const QString &expectedFingerprint)
 {
     if (isBusy()) {
         qWarning() << "Sender: already sending to" << m_peer.alias;
@@ -158,17 +160,20 @@ bool Sender::lookUpAndSend(const QString &ip, int port, const QString &name)
         return false;
     }
     m_peer.alias = name;
-    m_lookUpIp = ip;
     setState(QLatin1String("connecting"));
-    m_discovery->lookUp(ip, port);
+    m_lookUpId = m_discovery->lookUp(ip, port, expectedFingerprint);
     return true;
 }
 
-void Sender::onLookUpFinished(const QString &ip, const QString &fingerprint, const QString &error)
+void Sender::onLookUpFinished(quint32 lookupId, const QString &ip, const QString &fingerprint,
+                              const QString &error)
 {
-    // Not ours if the user cancelled meanwhile.
-    if (m_state != QLatin1String("connecting") || ip != m_lookUpIp)
+    Q_UNUSED(ip);
+    // Not ours if the user cancelled meanwhile or another lookup started, even
+    // at the same address.
+    if (m_state != QLatin1String("connecting") || lookupId != m_lookUpId)
         return;
+    m_lookUpId = 0;
     if (!error.isEmpty())
         finish(QLatin1String("failed"), error);
     else
@@ -177,6 +182,7 @@ void Sender::onLookUpFinished(const QString &ip, const QString &fingerprint, con
 
 void Sender::reset()
 {
+    m_lookUpId = 0;
     m_peer = Peer();
     m_files.clear();
     m_queue.clear();

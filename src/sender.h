@@ -107,8 +107,8 @@ public:
     // default port. False as above; a device that isn't there is reported
     // later, as state "failed".
     Q_INVOKABLE bool sendToAddress(const QString &ip);
-    // The same for a favourite, at its stored address and port. Like the
-    // official app this sends to whichever device answers there.
+    // The same for a favourite, at its stored address and port, verifying
+    // that the device there still has the favourite's saved fingerprint.
     Q_INVOKABLE bool sendToFavorite(const QString &fingerprint);
     // State "pin": asks again with this PIN.
     Q_INVOKABLE void submitPin(const QString &pin);
@@ -134,7 +134,7 @@ private slots:
     void hashStep();
     void onTick();
     void onOnlineChanged();
-    void onLookUpFinished(const QString &ip, const QString &fingerprint, const QString &error);
+    void onLookUpFinished(quint32 lookupId, const QString &ip, const QString &fingerprint, const QString &error);
 
 private:
     QString certificateError() const;
@@ -159,8 +159,10 @@ private:
     void reset();
     bool start(const QString &fingerprint);
     // Asks who is at this address (port 0 = default), then start(). name is
-    // peerAlias meanwhile.
-    bool lookUpAndSend(const QString &ip, int port, const QString &name);
+    // peerAlias meanwhile. A non-empty expectedFingerprint must be the device
+    // that answers (a favourite's saved identity).
+    bool lookUpAndSend(const QString &ip, int port, const QString &name,
+                       const QString &expectedFingerprint);
     QUrl url(const QString &route) const;
     void postPrepare();
     void startNextUpload();
@@ -191,7 +193,7 @@ private:
     QString m_state;
     QString m_errorText;
     QString m_cancelledBy;
-    QString m_lookUpIp;    // state "connecting": the address being asked
+    quint32 m_lookUpId;    // state "connecting": the lookup we are waiting for
     Peer m_peer;
     QList<OutFile> m_files;   // everything offered
     QList<OutFile> m_queue;   // the accepted ones

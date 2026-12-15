@@ -18,9 +18,10 @@ CommonDialog {
     // favourite of a device that isn't discovered right now).
     property string deviceAlias
     property bool editing: false
-    // openNew(): the address being asked, after Confirm.
+    // openNew(): the lookup in flight after Confirm, and its address.
     property string lookUpIp
-    property bool lookingUp: lookUpIp != ""
+    property real lookUpId: 0
+    property bool lookingUp: lookUpId != 0
 
     platformInverted: settings.theme == "light"
     titleText: editing ? i18n.t("dialogs.favoriteEditDialog.titleEdit") + i18n.rev : i18n.t("dialogs.favoriteEditDialog.titleAdd") + i18n.rev
@@ -29,8 +30,14 @@ CommonDialog {
     property color mutedColor: platformInverted ? platformStyle.colorNormalMidInverted
                                                 : platformStyle.colorNormalMid
 
+    function clearLookUp() {
+        lookUpId = 0
+        lookUpIp = ""
+    }
+
     function openFor(device) {
         editing = false
+        clearLookUp()
         fingerprint = device.fingerprint || ""
         deviceAlias = device.alias || ""
         nameField.text = deviceAlias
@@ -41,6 +48,7 @@ CommonDialog {
 
     function openNew() {
         editing = false
+        clearLookUp()
         fingerprint = ""
         deviceAlias = ""
         nameField.text = ""
@@ -51,6 +59,7 @@ CommonDialog {
 
     function openEdit(favourite) {
         editing = true
+        clearLookUp()
         fingerprint = favourite.fingerprint || ""
         var peer = peerModel.peer(fingerprint)
         deviceAlias = favourite.customAlias ? (peer.alias || "") : (favourite.alias || "")
@@ -79,7 +88,7 @@ CommonDialog {
 
     function lookUpFinished(fp, error) {
         var ip = lookUpIp
-        lookUpIp = ""
+        clearLookUp()
         if (error != "") {
             picker.showInfo(error)
             reopenTimer.start()
@@ -91,7 +100,12 @@ CommonDialog {
 
     Connections {
         target: discovery
-        onLookUpFinished: if (ip == root.lookUpIp) root.lookUpFinished(fingerprint, error)
+        onLookUpFinished: {
+            // Ignore results of a cancelled or unrelated lookup, even at the
+            // same address.
+            if (lookupId != 0 && lookupId == root.lookUpId)
+                root.lookUpFinished(fingerprint, error)
+        }
     }
 
     // The dialog closes on every button; after a mistake it opens again with
@@ -162,12 +176,16 @@ CommonDialog {
         }
     }
 
+    onRejected: clearLookUp()
+
     onButtonClicked: {
         nameField.closeSoftwareInputPanel()
         ipField.closeSoftwareInputPanel()
         portField.closeSoftwareInputPanel()
-        if (index != 1)
+        if (index != 1) {
+            clearLookUp()
             return
+        }
         var ip = ipField.text.replace(/^\s+|\s+$/g, "")
         var port = parseInt(portField.text, 10)
         if (!validIp(ip)) {
@@ -184,7 +202,7 @@ CommonDialog {
             save(fingerprint, ip, port)
         } else {
             lookUpIp = ip
-            discovery.lookUp(ip, port)
+            lookUpId = discovery.lookUp(ip, port)
         }
     }
 }
