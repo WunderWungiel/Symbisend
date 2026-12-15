@@ -40,6 +40,8 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     Logger::install();
     Settings settings;
     Logger::instance()->setFileLogging(settings.debugLogging());
+    if (settings.debugLogging() && !Logger::instance()->fileLogging())
+        settings.setDebugLogging(false);
     qDebug() << "Symbisend starting, Qt runtime" << qVersion() << "(built with" << QT_VERSION_STR << ")";
     if (Logger::instance()->fileLogging())
         qDebug() << "Log file:" << Logger::instance()->logFilePath();

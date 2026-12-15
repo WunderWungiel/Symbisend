@@ -127,8 +127,9 @@ General:
 - `language` (string) — `"system"` (default: the phone's language) or one of
   `i18n.languageCodes` (`"pl"`, `"pt-BR"`, ...). Applied at once, see `i18n`.
 - `debugLogging` (bool, default false) — write the debug log to `logger.logFilePath` as
-  well as keeping the last ~300 lines in memory. Off by default; takes effect at once.
-  Restored to off by `restoreDefaults()`.
+  well as keeping the last ~300 lines in memory. Off by default; takes effect at once and
+  also writes the lines already in memory. If the file cannot be opened the setting stays
+  off. Restored to off by `restoreDefaults()`.
 
 Receive:
 - `quickSave` (bool, default false) — offers of files are accepted at once, without the

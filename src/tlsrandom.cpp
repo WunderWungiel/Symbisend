@@ -139,11 +139,6 @@ void *TlsRandom::context()
     return &g_drbg;
 }
 
-QString TlsRandom::versionString()
-{
-    return QLatin1String("mbedTLS ") + QLatin1String(MBEDTLS_VERSION_STRING);
-}
-
 QString TlsRandom::errorString(int code)
 {
     char buffer[160];

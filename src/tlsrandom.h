@@ -20,8 +20,7 @@
 //
 // Everything here runs on the GUI thread; there is no locking.
 namespace TlsRandom {
-    // Seeds the DRBG (once; later calls return the first result) and logs
-    // the outcome together with the mbedTLS version.
+    // Seeds the DRBG (once; later calls return the first result).
     bool init();
     bool ready();
 
@@ -30,8 +29,6 @@ namespace TlsRandom {
     int random(void *context, unsigned char *output, size_t length);
     void *context();
 
-    // "mbedTLS 3.4.1"
-    QString versionString();
     // mbedtls_strerror() text plus the code, e.g. "SSL - ... (-0x7780)".
     QString errorString(int code);
 }

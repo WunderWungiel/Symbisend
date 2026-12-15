@@ -163,10 +163,17 @@ void Settings::setLanguage(const QString &language)
 
 void Settings::setDebugLogging(bool on)
 {
-    if (!store(kDebugLoggingKey, &m_debugLogging, on))
+    if (on == m_debugLogging)
         return;
-    Logger::instance()->setFileLogging(on);
-    emit debugLoggingChanged();
+    if (on) {
+        Logger::instance()->setFileLogging(true);
+        if (!Logger::instance()->fileLogging())
+            return; // Logger warned; leave the setting off
+    } else {
+        Logger::instance()->setFileLogging(false);
+    }
+    if (store(kDebugLoggingKey, &m_debugLogging, on))
+        emit debugLoggingChanged();
 }
 
 void Settings::setQuickSave(bool on)

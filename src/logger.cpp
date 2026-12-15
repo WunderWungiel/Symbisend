@@ -147,6 +147,12 @@ void Logger::setFileLogging(bool on)
             m_file.close();
             m_logPath.clear();
         } else {
+            // The lines already in memory (usually the reason the user
+            // turned logging on) go into the file too, not just new ones.
+            QStringList lines = m_model->lines();
+            lines += m_pending;
+            while (lines.size() > kMaxLines)
+                lines.removeFirst();
             path = pickLogDir() + QLatin1String("/log.txt");
             m_file.setFileName(path);
             // Keep only the current session's log. Unbuffered: every line
@@ -156,6 +162,11 @@ void Logger::setFileLogging(bool on)
             // logging on.
             if (m_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text
                             | QIODevice::Unbuffered)) {
+                if (!lines.isEmpty()) {
+                    QByteArray data = lines.join(QLatin1String("\n")).toUtf8();
+                    data.append('\n');
+                    m_file.write(data);
+                }
                 m_logPath = path;
             } else {
                 m_logPath.clear();

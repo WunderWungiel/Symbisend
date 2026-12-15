@@ -6,7 +6,6 @@
 #include <QDebug>
 #include <QStringList>
 #include <QTcpSocket>
-#include <QElapsedTimer>
 #include <QUrl>
 
 #include "json.h"

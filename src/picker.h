@@ -15,7 +15,7 @@
 // The pick*() methods return at once; the dialogs run a nested event loop, so
 // they are started from the event loop rather than from the QML click
 // handler. The result arrives as filesPicked()/folderPicked(); nothing is
-// emitted on cancel. For now the results are only logged.
+// emitted on cancel.
 class Picker : public QObject
 {
     Q_OBJECT

@@ -160,13 +160,17 @@ void NetworkManager::setDefaultInterfaceForOpenC()
     struct ifreq ifr;
     memset(&ifr, 0, sizeof(ifr));
     strncpy(ifr.ifr_name, name.constData(), sizeof(ifr.ifr_name) - 1);
-    setdefaultif(&ifr);
+    const int rc = setdefaultif(&ifr);
+    if (rc != 0)
+        qWarning() << "Network: Open C setdefaultif(" << name << ") failed:" << rc;
 #endif
 }
 
 void NetworkManager::resetDefaultInterfaceForOpenC()
 {
 #ifdef Q_OS_SYMBIAN
-    setdefaultif(0);
+    const int rc = setdefaultif(0);
+    if (rc != 0)
+        qWarning() << "Network: Open C setdefaultif(NULL) failed:" << rc;
 #endif
 }
