@@ -14,10 +14,10 @@
 
 // The request line + headers. LocalSend clients send well under 1 KB.
 static const int kMaxHeaderSize = 16 * 1024;
-// Buffered (JSON) bodies, kept in memory. Room for prepare-upload with a few
-// thousand files (~200 bytes of metadata each). File data is streamed
+// Buffered (JSON) bodies are kept in memory, up to the handler's
+// maxBufferedBodySize() (1 MB by default: room for prepare-upload with a few
+// thousand files, ~200 bytes of metadata each). File data is streamed
 // (HttpHandler::streamsBody()) and never held here.
-static const int kMaxBodySize = 1024 * 1024;
 // A client that sends nothing for this long is dropped (while it sends its
 // request, between requests, and after a last answer until it closes the
 // connection). The files of a transfer follow each other at once, so this is
@@ -78,8 +78,8 @@ struct HttpServer::Connection
 
     Connection()
         : id(0), socket(0), tls(0), tlsQueued(false), tlsStarted(false), phase(Headers),
-          handler(0), streaming(false), chunked(false), chunkState(ChunkSize), remaining(0),
-          bodyBytes(0), keepAlive(false) {}
+          handler(0), streaming(false), maxBodySize(0), chunked(false), chunkState(ChunkSize),
+          remaining(0), bodyBytes(0), keepAlive(false) {}
     ~Connection() { delete tls; }
 
     quint32 id;
@@ -94,6 +94,7 @@ struct HttpServer::Connection
     HttpRequest request;
     HttpHandler *handler;    // 0 until the headers are in
     bool streaming;          // body goes to handler->bodyData()
+    int maxBodySize;         // buffered bodies: handler->maxBufferedBodySize()
     bool chunked;            // Transfer-Encoding: chunked
     ChunkState chunkState;
     qint64 remaining;        // body bytes left (Content-Length), or of the current chunk
@@ -522,9 +523,12 @@ bool HttpServer::parseHeaders(Connection *c)
         return false;
     }
     c->streaming = c->handler->streamsBody(req);
-    if (!c->streaming && !c->chunked && c->remaining > kMaxBodySize) {
-        sendResponse(c, HttpResponse::message(413, QLatin1String("Request too large")));
-        return false;
+    if (!c->streaming) {
+        c->maxBodySize = c->handler->maxBufferedBodySize(req);
+        if (!c->chunked && c->remaining > c->maxBodySize) {
+            sendResponse(c, HttpResponse::message(413, QLatin1String("Request too large")));
+            return false;
+        }
     }
 
     c->phase = Connection::Body;
@@ -569,7 +573,7 @@ bool HttpServer::readBody(Connection *c)
                 }
             } else {
                 c->request.body.append(piece);
-                if (c->request.body.size() > kMaxBodySize) {
+                if (c->request.body.size() > c->maxBodySize) {
                     sendResponse(c, HttpResponse::message(413, QLatin1String("Request too large")));
                     return false;
                 }
@@ -737,6 +741,7 @@ void HttpServer::awaitNextRequest(Connection *c)
     c->request = HttpRequest();
     c->handler = 0;
     c->streaming = false;
+    c->maxBodySize = 0;
     c->chunked = false;
     c->chunkState = Connection::ChunkSize;
     c->remaining = 0;

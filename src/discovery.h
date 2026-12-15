@@ -89,6 +89,7 @@ public:
 
     // HttpHandler: /register and /info
     bool handles(const HttpRequest &request) const;
+    int maxBufferedBodySize(const HttpRequest &request) const;
     HttpResponse handleRequest(const HttpRequest &request);
 
 protected:

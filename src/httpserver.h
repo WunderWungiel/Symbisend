@@ -73,8 +73,13 @@ public:
     virtual bool handles(const HttpRequest &request) const = 0;
 
     // Whether the body goes to bodyData() in pieces instead of being buffered
-    // (at most 1 MB) into request.body.
+    // (at most maxBufferedBodySize()) into request.body.
     virtual bool streamsBody(const HttpRequest &request) const { Q_UNUSED(request); return false; }
+
+    // Most bytes a buffered body may have (larger ones get 413). Streamed
+    // bodies bypass it.
+    virtual int maxBufferedBodySize(const HttpRequest &request) const
+    { Q_UNUSED(request); return 1024 * 1024; }
 
     // Streamed bodies only: called once right after the headers with empty
     // data (to accept or reject the request before any of the body is read),
@@ -95,7 +100,8 @@ public:
 
 // Very small HTTP/1.1 server: keep-alive without pipelining, so that a sender
 // needs one TLS handshake for all its files; Content-Length or chunked bodies.
-// Headers up to 16 KB; buffered bodies up to 1 MB, streamed ones (see
+// Headers up to 16 KB; buffered bodies up to 1 MB by default (or the
+// handler's maxBufferedBodySize()), streamed ones (see
 // HttpHandler::streamsBody()) of any size. Serves 64 connections at once, 8 per
 // IP; further ones are closed right away.
 //

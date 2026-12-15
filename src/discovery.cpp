@@ -981,6 +981,15 @@ bool Discovery::handles(const HttpRequest &request) const
     return isRegisterPath(request.path) || isInfoPath(request.path);
 }
 
+int Discovery::maxBufferedBodySize(const HttpRequest &request) const
+{
+    // Registration carries only a small device record; cap it well below the
+    // generic 1 MiB buffered-body limit (as LocalSend 1.19.1 does).
+    if (request.method == QLatin1String("POST") && isRegisterPath(request.path))
+        return 64 * 1024;
+    return HttpHandler::maxBufferedBodySize(request);
+}
+
 HttpResponse Discovery::handleRequest(const HttpRequest &request)
 {
     HttpResponse response;
