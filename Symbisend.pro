@@ -16,6 +16,15 @@ VERSION = 1.3.0
 
 symbian:TARGET.UID3 = 0xE62546C5
 
+# Vendor shown by the Symbian installer
+symbian {
+    vendorinfo = \
+        "%{\"Wunder Wungiel\"}" \
+        ":\"Wunder Wungiel\""
+    symbisend_deployment.pkg_prerules = vendorinfo
+    DEPLOYMENT += symbisend_deployment
+}
+
 # Smart Installer package's UID
 # This UID is from the protected range and therefore the package will
 # fail to install if self-signed. By default qmake uses the unprotected
