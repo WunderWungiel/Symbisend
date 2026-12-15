@@ -95,6 +95,8 @@
     "changePin": "Tik om de PIN te wijzigen",
     "chooseFolder": "Map kiezen...",
     "createChecksumsHint": "Tragere start bij grote bestanden",
+    "debugLogging": "Debuglogboek",
+    "debugLoggingHint": "Schrijf log.txt naar de downloadmap",
     "restore": "Herstellen",
     "restoreDefaults": "Standaardwaarden herstellen",
     "restoreDefaultsContent": "Alle instellingen gaan terug naar de standaardwaarden en de PIN wordt verwijderd. Apparaatnaam, favorieten en geschiedenis blijven behouden.",

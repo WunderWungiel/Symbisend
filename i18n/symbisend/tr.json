@@ -95,6 +95,8 @@
     "changePin": "PIN'i değiştirmek için dokunun",
     "chooseFolder": "Klasör seç...",
     "createChecksumsHint": "Büyük dosyalarda daha yavaş başlar",
+    "debugLogging": "Hata ayıklama günlüğü",
+    "debugLoggingHint": "log.txt dosyasını indirme klasörüne yaz",
     "restore": "Geri yükle",
     "restoreDefaults": "Varsayılanlara dön",
     "restoreDefaultsContent": "Tüm ayarlar varsayılanlara döner ve PIN kaldırılır. Cihaz adınız, favorileriniz ve geçmişiniz kalır.",

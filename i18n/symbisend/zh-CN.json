@@ -95,6 +95,8 @@
     "changePin": "点按以更改 PIN",
     "chooseFolder": "选择文件夹……",
     "createChecksumsHint": "大文件的启动会较慢",
+    "debugLogging": "调试日志",
+    "debugLoggingHint": "将 log.txt 写入下载文件夹",
     "restore": "恢复",
     "restoreDefaults": "恢复默认设置",
     "restoreDefaultsContent": "所有设置将恢复为默认值，PIN 将被移除。设备名称、收藏夹和历史记录将保留。",

@@ -95,6 +95,8 @@
     "changePin": "পিন বদলাতে ট্যাপ করুন",
     "chooseFolder": "ফোল্ডার বেছে নিন...",
     "createChecksumsHint": "বড় ফাইলে শুরু ধীর হয়",
+    "debugLogging": "ডিবাগ লগিং",
+    "debugLoggingHint": "ডাউনলোড ফোল্ডারে log.txt লিখুন",
     "restore": "রিস্টোর",
     "restoreDefaults": "ডিফল্ট রিস্টোর করুন",
     "restoreDefaultsContent": "সব সেটিংস ডিফল্টে ফিরে যাবে এবং পিন মুছে যাবে। আপনার ডিভাইসের নাম, ফেভারিট ও হিস্ট্রি থাকবে।",

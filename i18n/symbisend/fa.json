@@ -95,6 +95,8 @@
     "changePin": "برای تغییر PIN لمس کنید",
     "chooseFolder": "انتخاب پوشه...",
     "createChecksumsHint": "شروع کندتر با فایل‌های بزرگ",
+    "debugLogging": "ثبت گزارش اشکال‌زدایی",
+    "debugLoggingHint": "نوشتن log.txt در پوشهٔ دانلودها",
     "restore": "بازنشانی",
     "restoreDefaults": "بازنشانی به پیش‌فرض",
     "restoreDefaultsContent": "همه تنظیمات به حالت پیش‌فرض برمی‌گردند و PIN حذف می‌شود. نام دستگاه، علاقه‌مندی‌ها و تاریخچه می‌مانند.",

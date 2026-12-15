@@ -95,6 +95,8 @@
     "changePin": "PIN-i dəyişmək üçün toxunun",
     "chooseFolder": "Qovluq seç...",
     "createChecksumsHint": "Böyük fayllarda başlanğıc daha yavaşdır",
+    "debugLogging": "Sazlama qeydləri",
+    "debugLoggingHint": "log.txt faylını yükləmələr qovluğuna yaz",
     "restore": "Bərpa et",
     "restoreDefaults": "Susmaya görə parametrləri bərpa et",
     "restoreDefaultsContent": "Bütün parametrlər susmaya görə dəyərlərə qayıdır və PIN silinir. Cihazın adı, sevimlilər və tarixçə qalır.",

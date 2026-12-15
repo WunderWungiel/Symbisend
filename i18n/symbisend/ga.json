@@ -95,6 +95,8 @@
     "changePin": "Tapáil chun an UAP a athrú",
     "chooseFolder": "Roghnaigh fillteán...",
     "createChecksumsHint": "Tús níos moille le comhaid mhóra",
+    "debugLogging": "Logáil dífhabhtaithe",
+    "debugLoggingHint": "Scríobh log.txt chuig an bhfillteán íoslódálacha",
     "restore": "Athchóirigh",
     "restoreDefaults": "Athchóirigh na réamhshocruithe",
     "restoreDefaultsContent": "Filleann gach socrú ar a réamhshocrú agus baintear an UAP. Fanann ainm do ghléis, do cheanáin agus do stair.",

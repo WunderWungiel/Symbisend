@@ -95,6 +95,8 @@
     "changePin": "Ketik untuk menukar PIN",
     "chooseFolder": "Pilih folder...",
     "createChecksumsHint": "Permulaan lebih perlahan dengan fail besar",
+    "debugLogging": "Pengelogan nyahpepijat",
+    "debugLoggingHint": "Tulis log.txt ke folder muat turun",
     "restore": "Pulihkan",
     "restoreDefaults": "Pulihkan lalai",
     "restoreDefaultsContent": "Semua tetapan kembali kepada lalai dan PIN dibuang. Nama peranti, kegemaran dan sejarah kekal.",

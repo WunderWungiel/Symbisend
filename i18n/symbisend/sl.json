@@ -95,6 +95,8 @@
     "changePin": "Tapnite za spremembo PIN",
     "chooseFolder": "Izberi mapo...",
     "createChecksumsHint": "Počasnejši začetek pri velikih datotekah",
+    "debugLogging": "Dnevnik razhroščevanja",
+    "debugLoggingHint": "Zapiši log.txt v mapo za prenose",
     "restore": "Obnovi",
     "restoreDefaults": "Obnovi privzeto",
     "restoreDefaultsContent": "Vse nastavitve se vrnejo na privzete vrednosti, PIN pa se odstrani. Ime naprave, priljubljene in zgodovina ostanejo.",

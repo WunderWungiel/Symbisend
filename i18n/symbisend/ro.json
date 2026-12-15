@@ -95,6 +95,8 @@
     "changePin": "Atinge pentru a schimba PIN-ul",
     "chooseFolder": "Alege dosarul...",
     "createChecksumsHint": "Pornire mai lentă cu fișiere mari",
+    "debugLogging": "Jurnal de depanare",
+    "debugLoggingHint": "Scrie log.txt în dosarul de descărcări",
     "restore": "Restabilește",
     "restoreDefaults": "Restabilește implicitele",
     "restoreDefaultsContent": "Toate setările revin la valorile implicite, iar PIN-ul este șters. Numele dispozitivului, favoritele și istoricul rămân.",

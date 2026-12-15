@@ -95,6 +95,8 @@
     "changePin": "タップしてPINコードを変更",
     "chooseFolder": "フォルダーを選択...",
     "createChecksumsHint": "大きなファイルでは開始が遅くなります",
+    "debugLogging": "デバッグログの記録",
+    "debugLoggingHint": "ダウンロードフォルダーに log.txt を書き込む",
     "restore": "戻す",
     "restoreDefaults": "初期設定に戻す",
     "restoreDefaultsContent": "すべての設定が初期値に戻り、PINコードは削除されます。デバイス名、お気に入り、履歴は保持されます。",

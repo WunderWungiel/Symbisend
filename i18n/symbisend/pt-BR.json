@@ -95,6 +95,8 @@
     "changePin": "Toque para alterar o PIN",
     "chooseFolder": "Escolher pasta...",
     "createChecksumsHint": "Início mais lento com arquivos grandes",
+    "debugLogging": "Registro de depuração",
+    "debugLoggingHint": "Gravar log.txt na pasta de downloads",
     "restore": "Restaurar",
     "restoreDefaults": "Restaurar padrões",
     "restoreDefaultsContent": "Todas as configurações voltam ao padrão e o PIN é removido. O nome do dispositivo, os favoritos e o histórico são mantidos.",

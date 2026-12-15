@@ -95,6 +95,8 @@
     "changePin": "PIN වෙනස් කිරීමට තට්ටු කරන්න",
     "chooseFolder": "ෆෝල්ඩරය තෝරන්න...",
     "createChecksumsHint": "විශාල ගොනු සමඟ ආරම්භය මන්දගාමීයි",
+    "debugLogging": "දෝෂ නිරාකරණ සටහන්",
+    "debugLoggingHint": "බාගැනීම් ෆෝල්ඩරයට log.txt ලියන්න",
     "restore": "යළි පිහිටුවන්න",
     "restoreDefaults": "පෙරනිමි යළි පිහිටුවන්න",
     "restoreDefaultsContent": "සියලු සැකසුම් පෙරනිමියට පෙරළෙන අතර PIN ඉවත් වේ. ඔබගේ උපාංග නම, ප්‍රියතම සහ ඉතිහාසය ඉතිරි වේ.",

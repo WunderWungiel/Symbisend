@@ -95,6 +95,8 @@
     "changePin": "눌러서 PIN 번호 변경",
     "chooseFolder": "폴더 선택…",
     "createChecksumsHint": "큰 파일은 시작이 느려집니다",
+    "debugLogging": "디버그 로그 기록",
+    "debugLoggingHint": "다운로드 폴더에 log.txt 쓰기",
     "restore": "복원",
     "restoreDefaults": "기본값 복원",
     "restoreDefaultsContent": "모든 설정이 기본값으로 돌아가고 PIN 번호가 삭제됩니다. 기기 이름, 즐겨찾기, 기록은 유지됩니다.",

@@ -95,6 +95,8 @@
     "changePin": "પિન બદલવા ટેપ કરો",
     "chooseFolder": "ફોલ્ડર પસંદ કરો...",
     "createChecksumsHint": "મોટી ફાઇલોમાં શરૂઆત ધીમી થાય છે",
+    "debugLogging": "ડિબગ લૉગિંગ",
+    "debugLoggingHint": "ડાઉનલોડ ફોલ્ડરમાં log.txt લખો",
     "restore": "પુનઃસ્થાપિત કરો",
     "restoreDefaults": "ડિફોલ્ટ પુનઃસ્થાપિત કરો",
     "restoreDefaultsContent": "બધી સેટિંગ્સ ડિફોલ્ટ પર પાછી જશે અને પિન દૂર થશે. તમારું ડિવાઇસ નામ, મનપસંદ અને ઇતિહાસ રહેશે.",

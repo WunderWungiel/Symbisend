@@ -95,6 +95,8 @@
     "changePin": "點一下可以更改密碼",
     "chooseFolder": "揀選資料夾……",
     "createChecksumsHint": "大檔案會慢啲開始",
+    "debugLogging": "偵錯記錄",
+    "debugLoggingHint": "將 log.txt 寫入下載資料夾",
     "restore": "還原",
     "restoreDefaults": "還原預設值",
     "restoreDefaultsContent": "所有設定都會還原做預設值，密碼會被移除。裝置名稱、收藏同歷史記錄會保留。",

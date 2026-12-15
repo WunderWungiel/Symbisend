@@ -95,6 +95,8 @@
     "changePin": "Koppintson a PIN kód módosításához",
     "chooseFolder": "Mappa kiválasztása...",
     "createChecksumsHint": "Lassabb indulás nagy fájloknál",
+    "debugLogging": "Hibakeresési naplózás",
+    "debugLoggingHint": "A log.txt fájl írása a letöltési mappába",
     "restore": "Visszaállítás",
     "restoreDefaults": "Alapértékek visszaállítása",
     "restoreDefaultsContent": "Minden beállítás visszaáll az alapértékre, a PIN kód törlődik. Az eszköz neve, a kedvencek és az előzmények megmaradnak.",

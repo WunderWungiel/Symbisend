@@ -95,6 +95,8 @@
     "changePin": "Tryck för att ändra PIN-koden",
     "chooseFolder": "Välj mapp...",
     "createChecksumsHint": "Långsammare start med stora filer",
+    "debugLogging": "Felsökningsloggning",
+    "debugLoggingHint": "Skriv log.txt till hämtningsmappen",
     "restore": "Återställ",
     "restoreDefaults": "Återställ standardvärden",
     "restoreDefaultsContent": "Alla inställningar återgår till standardvärdena och PIN-koden tas bort. Enhetsnamn, favoriter och historik behålls.",

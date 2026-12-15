@@ -95,6 +95,8 @@
     "changePin": "แตะเพื่อเปลี่ยน PIN",
     "chooseFolder": "เลือกโฟลเดอร์...",
     "createChecksumsHint": "เริ่มช้าลงเมื่อไฟล์ใหญ่",
+    "debugLogging": "บันทึกการดีบัก",
+    "debugLoggingHint": "เขียน log.txt ลงในโฟลเดอร์ดาวน์โหลด",
     "restore": "คืนค่า",
     "restoreDefaults": "คืนค่าเริ่มต้น",
     "restoreDefaultsContent": "การตั้งค่าทั้งหมดจะกลับเป็นค่าเริ่มต้นและ PIN จะถูกลบ ชื่ออุปกรณ์ รายการโปรด และประวัติจะยังอยู่",

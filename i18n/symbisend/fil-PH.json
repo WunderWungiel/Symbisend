@@ -95,6 +95,8 @@
     "changePin": "I-tap para palitan ang PIN",
     "chooseFolder": "Pumili ng folder...",
     "createChecksumsHint": "Mas mabagal ang simula sa malalaking file",
+    "debugLogging": "Pag-log para sa pag-debug",
+    "debugLoggingHint": "Isulat ang log.txt sa folder ng mga download",
     "restore": "I-restore",
     "restoreDefaults": "I-restore ang mga default",
     "restoreDefaultsContent": "Babalik sa default ang lahat ng setting at aalisin ang PIN. Mananatili ang pangalan ng device, mga paborito, at history.",

@@ -95,6 +95,8 @@
     "changePin": "Chạm để đổi mã PIN",
     "chooseFolder": "Chọn thư mục...",
     "createChecksumsHint": "Bắt đầu chậm hơn với tệp lớn",
+    "debugLogging": "Ghi nhật ký gỡ lỗi",
+    "debugLoggingHint": "Ghi log.txt vào thư mục tải xuống",
     "restore": "Khôi phục",
     "restoreDefaults": "Khôi phục mặc định",
     "restoreDefaultsContent": "Mọi cài đặt trở về mặc định và mã PIN bị xóa. Tên thiết bị, mục yêu thích và lịch sử được giữ lại.",

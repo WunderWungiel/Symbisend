@@ -95,6 +95,8 @@
     "changePin": "Ketuk untuk mengubah PIN",
     "chooseFolder": "Pilih direktori...",
     "createChecksumsHint": "Awal lebih lambat pada berkas besar",
+    "debugLogging": "Pencatatan debug",
+    "debugLoggingHint": "Tulis log.txt ke direktori unduhan",
     "restore": "Pulihkan",
     "restoreDefaults": "Pulihkan bawaan",
     "restoreDefaultsContent": "Semua pengaturan kembali ke bawaan dan PIN dihapus. Nama perangkat, favorit, dan riwayat tetap ada.",

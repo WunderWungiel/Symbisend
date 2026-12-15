@@ -95,6 +95,8 @@
     "changePin": "Ukitu PINa aldatzeko",
     "chooseFolder": "Aukeratu direktorioa...",
     "createChecksumsHint": "Hasiera motelagoa fitxategi handiekin",
+    "debugLogging": "Arazketa-erregistroa",
+    "debugLoggingHint": "Idatzi log.txt deskargen karpetan",
     "restore": "Berrezarri",
     "restoreDefaults": "Berrezarri lehenespenak",
     "restoreDefaultsContent": "Ezarpen guztiak lehenetsitako balioetara itzuliko dira eta PINa kenduko da. Gailuaren izena, gogokoak eta historia mantentzen dira.",

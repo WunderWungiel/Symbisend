@@ -95,6 +95,8 @@
     "changePin": "Toca para cambiar o PIN",
     "chooseFolder": "Escoller cartafol...",
     "createChecksumsHint": "Inicio máis lento con ficheiros grandes",
+    "debugLogging": "Rexistro de depuración",
+    "debugLoggingHint": "Escribir log.txt no cartafol de descargas",
     "restore": "Restaurar",
     "restoreDefaults": "Restaurar valores predeterminados",
     "restoreDefaultsContent": "Todos os axustes volven aos valores predeterminados e elimínase o PIN. O nome do dispositivo, os favoritos e o historial consérvanse.",

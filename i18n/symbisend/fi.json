@@ -95,6 +95,8 @@
     "changePin": "Vaihda PIN-koodi napauttamalla",
     "chooseFolder": "Valitse kansio...",
     "createChecksumsHint": "Hitaampi aloitus suurilla tiedostoilla",
+    "debugLogging": "Virheenjäljitysloki",
+    "debugLoggingHint": "Kirjoita log.txt latauskansioon",
     "restore": "Palauta",
     "restoreDefaults": "Palauta oletukset",
     "restoreDefaultsContent": "Kaikki asetukset palautetaan oletusarvoihin ja PIN-koodi poistetaan. Laitteen nimi, suosikit ja historia säilyvät.",

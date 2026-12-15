@@ -95,6 +95,8 @@
     "changePin": "Ťuknutím zmeníte PIN",
     "chooseFolder": "Vybrať priečinok...",
     "createChecksumsHint": "Pomalší štart pri veľkých súboroch",
+    "debugLogging": "Záznam ladenia",
+    "debugLoggingHint": "Zapísať log.txt do priečinka sťahovania",
     "restore": "Obnoviť",
     "restoreDefaults": "Obnoviť predvolené",
     "restoreDefaultsContent": "Všetky nastavenia sa vrátia na predvolené hodnoty a PIN sa odstráni. Názov zariadenia, obľúbené a história zostanú.",

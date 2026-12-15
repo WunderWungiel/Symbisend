@@ -95,6 +95,8 @@
     "changePin": "PIN تبدیل کرنے کے لیے ٹیپ کریں",
     "chooseFolder": "فولڈر منتخب کریں...",
     "createChecksumsHint": "بڑی فائلوں کے ساتھ آغاز سست",
+    "debugLogging": "ڈیبگ لاگنگ",
+    "debugLoggingHint": "ڈاؤن لوڈ فولڈر میں log.txt لکھیں",
     "restore": "بحال کریں",
     "restoreDefaults": "ڈیفالٹ بحال کریں",
     "restoreDefaultsContent": "تمام ترتیبات ڈیفالٹ پر واپس آ جائیں گی اور PIN ہٹ جائے گا۔ آپ کے آلے کا نام، پسندیدہ اور تاریخ برقرار رہیں گے۔",

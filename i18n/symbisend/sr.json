@@ -95,6 +95,8 @@
     "changePin": "Dodirnite da promenite PIN",
     "chooseFolder": "Izaberi folder...",
     "createChecksumsHint": "Sporiji početak kod velikih fajlova",
+    "debugLogging": "Evidencija otklanjanja grešaka",
+    "debugLoggingHint": "Zapiši log.txt u fasciklu za preuzimanja",
     "restore": "Vrati",
     "restoreDefaults": "Vrati podrazumevano",
     "restoreDefaultsContent": "Sva podešavanja se vraćaju na podrazumevana, a PIN se uklanja. Naziv uređaja, omiljeni i istorija ostaju.",

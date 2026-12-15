@@ -95,6 +95,8 @@
     "changePin": "Puuduta PIN-koodi muutmiseks",
     "chooseFolder": "Vali kaust...",
     "createChecksumsHint": "Suurte failide puhul aeglasem algus",
+    "debugLogging": "Silumislogi",
+    "debugLoggingHint": "Kirjuta log.txt allalaadimiste kausta",
     "restore": "Taasta",
     "restoreDefaults": "Taasta vaikeseaded",
     "restoreDefaultsContent": "Kõik seadistused lähevad tagasi vaikeväärtustele ja PIN-kood eemaldatakse. Seadme nimi, lemmikud ja ajalugu säilivad.",

@@ -95,6 +95,8 @@
     "changePin": "PINni oʻzgartirish uchun bosing",
     "chooseFolder": "Papka tanlash...",
     "createChecksumsHint": "Katta fayllarda boshlanishi sekinroq",
+    "debugLogging": "Nosozliklarni tuzatish jurnali",
+    "debugLoggingHint": "log.txt faylini yuklab olishlar jildiga yozish",
     "restore": "Tiklash",
     "restoreDefaults": "Standart sozlamalar",
     "restoreDefaultsContent": "Barcha sozlamalar standart holatga qaytadi, PIN oʻchiriladi. Qurilma nomi, sevimlilar va tarix saqlanadi.",

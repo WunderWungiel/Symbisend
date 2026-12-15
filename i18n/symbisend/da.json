@@ -95,6 +95,8 @@
     "changePin": "Tryk for at ændre PIN-koden",
     "chooseFolder": "Vælg mappe...",
     "createChecksumsHint": "Langsommere start med store filer",
+    "debugLogging": "Fejlfindingslog",
+    "debugLoggingHint": "Skriv log.txt til downloadmappen",
     "restore": "Gendan",
     "restoreDefaults": "Gendan standardindstillinger",
     "restoreDefaultsContent": "Alle indstillinger sættes tilbage til standard, og PIN-koden fjernes. Enhedsnavn, favoritter og historik bevares.",

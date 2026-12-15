@@ -96,6 +96,8 @@
     "changePin": "הקש לשינוי הסיסמה",
     "chooseFolder": "בחר תיקייה...",
     "createChecksumsHint": "התחלה איטית יותר עם קבצים גדולים",
+    "debugLogging": "רישום לצורך ניפוי שגיאות",
+    "debugLoggingHint": "כתיבת log.txt לתיקיית ההורדות",
     "restore": "אפס",
     "restoreDefaults": "איפוס לברירות מחדל",
     "restoreDefaultsContent": "כל ההגדרות יחזרו לברירות המחדל והסיסמה תוסר. שם המכשיר, המועדפים וההיסטוריה יישארו.",

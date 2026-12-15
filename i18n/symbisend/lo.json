@@ -95,6 +95,8 @@
     "changePin": "ແຕະເພື່ອປ່ຽນ PIN",
     "chooseFolder": "ເລືອກໂຟລເດີ...",
     "createChecksumsHint": "ເລີ່ມຊ້າລົງເມື່ອໄຟລ໌ໃຫຍ່",
+    "debugLogging": "ການບັນທຶກລັອກດີບັກ",
+    "debugLoggingHint": "ຂຽນ log.txt ໄປຍັງໂຟລເດີດາວໂຫຼດ",
     "restore": "ກູ້ຄືນ",
     "restoreDefaults": "ກູ້ຄືນຄ່າເລີ່ມຕົ້ນ",
     "restoreDefaultsContent": "ການຕັ້ງຄ່າທັງໝົດຈະກັບເປັນຄ່າເລີ່ມຕົ້ນ ແລະ PIN ຈະຖືກລຶບ. ຊື່ອຸປະກອນ, ລາຍການໂປຣດ ແລະ ປະຫວັດຍັງຢູ່.",

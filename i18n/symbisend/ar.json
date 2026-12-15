@@ -95,6 +95,8 @@
     "changePin": "اضغط لتغيير PIN",
     "chooseFolder": "اختر مجلدًا...",
     "createChecksumsHint": "بدء أبطأ مع الملفات الكبيرة",
+    "debugLogging": "تسجيل تصحيح الأخطاء",
+    "debugLoggingHint": "كتابة log.txt في مجلد التنزيلات",
     "restore": "استعادة",
     "restoreDefaults": "استعادة الافتراضيات",
     "restoreDefaultsContent": "ستعود جميع الإعدادات إلى قيمها الافتراضية وسيُزال رمز PIN. يبقى اسم جهازك والمفضلات والسجل.",

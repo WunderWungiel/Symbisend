@@ -95,6 +95,8 @@
     "changePin": "Toucher pour changer le code PIN",
     "chooseFolder": "Choisir un dossier...",
     "createChecksumsHint": "Démarrage plus lent avec les gros fichiers",
+    "debugLogging": "Journalisation de débogage",
+    "debugLoggingHint": "Écrire log.txt dans le dossier de téléchargement",
     "restore": "Restaurer",
     "restoreDefaults": "Rétablir les valeurs par défaut",
     "restoreDefaultsContent": "Tous les réglages reviennent à leurs valeurs par défaut et le code PIN est supprimé. Le nom de l'appareil, les favoris et l'historique sont conservés.",

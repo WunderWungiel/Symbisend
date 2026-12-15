@@ -95,6 +95,8 @@
     "changePin": "ចុចដើម្បីប្តូរ PIN",
     "chooseFolder": "ជ្រើសរើសថត...",
     "createChecksumsHint": "ចាប់ផ្តើមយឺតជាងមុនជាមួយឯកសារធំ",
+    "debugLogging": "ការកត់ត្រាកំណត់ហេតុបំបាត់កំហុស",
+    "debugLoggingHint": "សរសេរ log.txt ទៅថតទាញយក",
     "restore": "ស្តារ",
     "restoreDefaults": "ស្តារលំនាំដើម",
     "restoreDefaultsContent": "ការកំណត់ទាំងអស់នឹងត្រឡប់ទៅលំនាំដើម ហើយ PIN នឹងត្រូវលុប។ ឈ្មោះឧបករណ៍ សំណព្វ និងប្រវត្តិនៅដដែល។",

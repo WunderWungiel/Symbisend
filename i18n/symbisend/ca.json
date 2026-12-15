@@ -95,6 +95,8 @@
     "changePin": "Toqueu per canviar el PIN",
     "chooseFolder": "Tria una carpeta...",
     "createChecksumsHint": "Inici més lent amb fitxers grans",
+    "debugLogging": "Registre de depuració",
+    "debugLoggingHint": "Escriu log.txt a la carpeta de baixades",
     "restore": "Restaura",
     "restoreDefaults": "Restaura els valors per defecte",
     "restoreDefaultsContent": "Tots els paràmetres tornen als valors per defecte i s'elimina el PIN. El nom del dispositiu, els preferits i l'historial es mantenen.",

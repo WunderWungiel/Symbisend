@@ -95,6 +95,8 @@
     "changePin": "PIN बदलने के लिए टैप करें",
     "chooseFolder": "फ़ोल्डर चुनें...",
     "createChecksumsHint": "बड़ी फ़ाइलों में शुरुआत धीमी होती है",
+    "debugLogging": "डीबग लॉगिंग",
+    "debugLoggingHint": "डाउनलोड फ़ोल्डर में log.txt लिखें",
     "restore": "पुनर्स्थापित करें",
     "restoreDefaults": "डिफ़ॉल्ट पुनर्स्थापित करें",
     "restoreDefaultsContent": "सभी सेटिंग्स डिफ़ॉल्ट पर लौट जाएँगी और PIN हटा दिया जाएगा। आपके डिवाइस का नाम, पसंदीदा और इतिहास बने रहेंगे।",
