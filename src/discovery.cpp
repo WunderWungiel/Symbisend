@@ -931,9 +931,12 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
 
     if (job.kind == LookUpJob) {
         QString why;
-        if (job.certRejected)
-            why = I18n::text("symbisend.errors.certificateRejected", I18n::args("ip", job.ip));
-        else if (fingerprint.isEmpty())
+        if (job.certRejected) {
+            if (job.protocol == QLatin1String("http"))
+                why = I18n::text("symbisend.errors.fingerprintMismatch", I18n::args("ip", job.ip));
+            else
+                why = I18n::text("symbisend.errors.certificateRejected", I18n::args("ip", job.ip));
+        } else if (fingerprint.isEmpty())
             why = notFoundError(job.ip);
         else if (fingerprint == m_device->fingerprint())
             why = I18n::text("symbisend.errors.ownAddress");

@@ -23,6 +23,7 @@
     "connectionBroke": "The connection broke off",
     "connectionLost": "Connection lost",
     "deviceGone": "The device is gone",
+    "fingerprintMismatch": "The device at {ip} is not the saved favourite",
     "httpError": "{name} answered with error {status}",
     "invalidAnswer": "The receiver sent an invalid answer",
     "largerThanAnnounced": "Larger than announced",
