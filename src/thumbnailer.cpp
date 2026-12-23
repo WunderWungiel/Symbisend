@@ -16,8 +16,24 @@
 #ifndef Q_OS_SYMBIAN
 #include <QDesktopServices>
 #endif
-#ifdef SYMBISEND_HARMATTAN_UI
+
+// What makes the thumbnails. Both classes have the same interface.
+#if defined(Q_OS_SYMBIAN)
+#include "symbianthumbs.h"
+#define SYMBISEND_HAS_THUMBS
+class PlatformThumbs : public SymbianThumbs
+{
+public:
+    PlatformThumbs(int edge, QObject *parent) : SymbianThumbs(edge, parent) {}
+};
+#elif defined(SYMBISEND_HARMATTAN_UI)
 #include "harmattanthumbs.h"
+#define SYMBISEND_HAS_THUMBS
+class PlatformThumbs : public HarmattanThumbs
+{
+public:
+    PlatformThumbs(int edge, QObject *parent) : HarmattanThumbs(edge, parent) {}
+};
 #endif
 
 namespace
@@ -52,209 +68,29 @@ namespace
     }
 }
 
-#ifdef Q_OS_SYMBIAN
-
-#include <e32base.h>
-#include <e32std.h>
-#include <thumbnaildata.h>
-#include <thumbnailmanager.h>
-#include <thumbnailmanagerobserver.h>
-#include <thumbnailobjectsource.h>
-#include <QPixmap>
-
-namespace
-{
-    // Ordinals in thumbnailmanager.dll, from the frozen export table
-    // (imagehandlingutilities/thumbnailmanager/thumbnailclient/eabi/
-    // thumbnailmanageru.def in the Symbian Foundation sources). Symbian's
-    // binary compatibility rules keep frozen ordinals fixed across releases;
-    // later ones only append.
-    //   @1 _ZN17CThumbnailManager4NewLER25MThumbnailManagerObserver
-    //   @4 _ZN22CThumbnailObjectSource4NewLERK7TDesC16S2_
-    const TInt KOrdinalManagerNewL = 1;
-    const TInt KOrdinalSourceNewL = 4;
-
-    typedef CThumbnailManager *(*ManagerNewL)(MThumbnailManagerObserver &);
-    typedef CThumbnailObjectSource *(*SourceNewL)(const TDesC &, const TDesC &);
-
-    // Both classes' destructors are virtual but not exported: deleting
-    // through CBase goes through the vtable and links against nothing.
-    template <typename T> void destroy(T *p)
-    {
-        delete static_cast<CBase *>(p);
-    }
-}
-
-class ThumbnailerPrivate : public MThumbnailManagerObserver
+#ifndef SYMBISEND_HAS_THUMBS
+// Neither Symbian nor Harmattan: no thumbnails.
+class PlatformThumbs : public QObject
 {
 public:
-    explicit ThumbnailerPrivate(Thumbnailer *q)
-        : q(q), m_tried(false), m_loaded(false), m_broken(false),
-          m_managerNewL(0), m_sourceNewL(0), m_manager(0)
-    {
-    }
-
-    ~ThumbnailerPrivate()
-    {
-        if (m_manager)
-            destroy(m_manager); // cancels what is still outstanding
-        if (m_loaded)
-            m_lib.Close();
-    }
-
-    bool load()
-    {
-        if (m_tried)
-            return m_loaded && !m_broken;
-        m_tried = true;
-        const TInt err = m_lib.Load(_L("thumbnailmanager.dll"));
-        if (err != KErrNone) {
-            qWarning() << "Thumbs: cannot load thumbnailmanager.dll, error" << err
-                       << "- the gallery gets no thumbnails";
-            return false;
-        }
-        m_managerNewL = reinterpret_cast<ManagerNewL>(m_lib.Lookup(KOrdinalManagerNewL));
-        m_sourceNewL = reinterpret_cast<SourceNewL>(m_lib.Lookup(KOrdinalSourceNewL));
-        if (!m_managerNewL || !m_sourceNewL) {
-            qWarning() << "Thumbs: thumbnailmanager.dll lacks the expected exports"
-                       << "- the gallery gets no thumbnails";
-            m_lib.Close();
-            return false;
-        }
-        m_loaded = true;
-        return true;
-    }
-
-    // The session with the thumbnail server, opened on the first request.
-    bool ensureManager()
-    {
-        if (m_manager)
-            return true;
-        if (!load())
-            return false;
-        CThumbnailManager *manager = 0;
-        TRAPD(err, manager = m_managerNewL(*this));
-        if (err != KErrNone || !manager) {
-            qWarning() << "Thumbs: cannot open the thumbnail service, error" << err;
-            m_broken = true;
-            return false;
-        }
-        // Exactly what the Photos app asks for in its grid (glxcachemanager.cpp
-        // in the Symbian Foundation sources), so the service hands back the
-        // thumbnails it already keeps for Photos instead of making new ones.
-        // A failed setting is logged and the service's default used.
-        TRAP(err, manager->SetDisplayModeL(EColor64K));
-        if (err != KErrNone)
-            qWarning() << "Thumbs: cannot set the display mode, error" << err;
-        TRAP(err, manager->SetFlagsL(CThumbnailManager::ECropToAspectRatio));
-        if (err != KErrNone)
-            qWarning() << "Thumbs: cannot set crop to aspect ratio, error" << err;
-        TRAP(err, manager->SetQualityPreferenceL(CThumbnailManager::EOptimizeForPerformance));
-        if (err != KErrNone)
-            qWarning() << "Thumbs: cannot set the quality preference, error" << err;
-        TRAP(err, manager->SetThumbnailSizeL(EGridThumbnailSize));
-        if (err != KErrNone)
-            qWarning() << "Thumbs: cannot set the grid size, error" << err;
-        m_manager = manager;
-        return true;
-    }
-
-    // A request id (> 0), or a Symbian error (< 0).
-    int start(const QString &path)
-    {
-        if (!ensureManager())
-            return KErrNotSupported;
-        const QString native = QDir::toNativeSeparators(path);
-        const TPtrC uri(reinterpret_cast<const TUint16 *>(native.utf16()), native.length());
-        CThumbnailObjectSource *source = 0;
-        TRAPD(err, source = m_sourceNewL(uri, KNullDesC));
-        if (err != KErrNone || !source)
-            return err != KErrNone ? err : KErrNoMemory;
-        TThumbnailRequestId id = 0;
-        TRAP(err, id = m_manager->GetThumbnailL(*source));
-        destroy(source); // the request has copied what it needs
-        if (err != KErrNone)
-            return err;
-        return id > 0 ? int(id) : KErrGeneral;
-    }
-
-    void cancel(int id)
-    {
-        if (m_manager)
-            m_manager->CancelRequest(id);
-    }
-
-    void ThumbnailPreviewReady(MThumbnailData &, TThumbnailRequestId)
-    {
-    }
-
-    // Runs in the service's active object: must not leave or throw.
-    void ThumbnailReady(TInt aError, MThumbnailData &aThumbnail, TThumbnailRequestId aId)
-    {
-        try {
-            QImage image;
-            if (aError == KErrNone) {
-                CFbsBitmap *bitmap = aThumbnail.Bitmap();
-                // Copied out now: the bitmap is the service's and goes when
-                // this returns.
-                if (bitmap)
-                    image = QPixmap::fromSymbianCFbsBitmap(bitmap).toImage();
-            }
-            q->finished(int(aId), image, int(aError));
-        } catch (...) {
-            qWarning() << "Thumbs: exception in the thumbnail callback";
-        }
-    }
-
-private:
-    Thumbnailer *q;
-    bool m_tried;
-    bool m_loaded;
-    bool m_broken;
-    RLibrary m_lib;
-    ManagerNewL m_managerNewL;
-    SourceNewL m_sourceNewL;
-    CThumbnailManager *m_manager;
-};
-
-#elif defined(SYMBISEND_HARMATTAN_UI)
-
-class ThumbnailerPrivate
-{
-public:
-    explicit ThumbnailerPrivate(Thumbnailer *q) : m_thumbs(new HarmattanThumbs(KMaxEdge, q))
-    {
-        QObject::connect(m_thumbs, SIGNAL(done(int,QImage,int)), q, SLOT(finished(int,QImage,int)));
-    }
-    bool load() { return true; }
-    int start(const QString &path) { return m_thumbs->start(path); }
-    void cancel(int id) { m_thumbs->cancel(id); }
-
-private:
-    HarmattanThumbs *m_thumbs; // owned by the Thumbnailer
-};
-
-#else // neither Symbian nor Harmattan
-
-class ThumbnailerPrivate
-{
-public:
-    explicit ThumbnailerPrivate(Thumbnailer *) {}
-    bool load() { return false; }
+    PlatformThumbs(int, QObject *parent) : QObject(parent) {}
+    bool available() { return false; }
     int start(const QString &) { return -5; } // KErrNotSupported
     void cancel(int) {}
 };
-
 #endif
 
 Thumbnailer::Thumbnailer(QObject *parent)
     : QObject(parent)
-    , d(new ThumbnailerPrivate(this))
+    , m_thumbs(new PlatformThumbs(KMaxEdge, this))
     , m_watchdog(new QTimer(this))
     , m_retryTimer(new QTimer(this))
     , m_pumpScheduled(false)
 {
     cacheDir();
+#ifdef SYMBISEND_HAS_THUMBS
+    connect(m_thumbs, SIGNAL(done(int,QImage,int)), this, SLOT(finished(int,QImage,int)));
+#endif
     m_watchdog->setInterval(KWatchdogMs);
     connect(m_watchdog, SIGNAL(timeout()), this, SLOT(checkTimeouts()));
     m_retryTimer->setInterval(KRetryCheckMs);
@@ -263,7 +99,7 @@ Thumbnailer::Thumbnailer(QObject *parent)
 
 Thumbnailer::~Thumbnailer()
 {
-    delete d;
+    delete m_thumbs; // before the members its callbacks use
 }
 
 QString Thumbnailer::cacheDir()
@@ -302,7 +138,7 @@ QString Thumbnailer::thumbPathFor(const QString &path)
 
 bool Thumbnailer::available()
 {
-    return d->load();
+    return m_thumbs->available();
 }
 
 bool Thumbnailer::known(const QString &path) const
@@ -389,7 +225,7 @@ void Thumbnailer::pump()
             emit ready(job.path, out);
             continue;
         }
-        const int id = d->start(job.path);
+        const int id = m_thumbs->start(job.path);
         if (id <= 0) {
             qWarning() << "Thumbs: cannot request" << job.path << "error" << id;
             if (id == -5) { // KErrNotSupported: no service, retrying won't help
@@ -450,7 +286,7 @@ void Thumbnailer::checkTimeouts()
         if (it.value().started.elapsed() > KTimeoutMs) late << it.key();
     foreach (int id, late) {
         const Running r = m_running.take(id);
-        d->cancel(id);
+        m_thumbs->cancel(id);
         qWarning() << "Thumbs: no answer for" << r.path << "in" << KTimeoutMs / 1000 << "s, cancelled";
         failed(r.path, r.edge, r.attempt);
     }

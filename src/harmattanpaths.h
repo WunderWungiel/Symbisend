@@ -10,12 +10,18 @@
 
 // Where user files live on MeeGo Harmattan. /home/user itself is a small
 // partition for application data; MyDocs is the big one, and what the user
-// sees over USB.
+// sees over USB. The counterpart of SymbianPaths.
 namespace HarmattanPaths
 {
     inline QString myDocs()
     {
         return QDir::homePath() + QLatin1String("/MyDocs");
+    }
+
+    // The default download folder. Not created here: MyDocs may be away.
+    inline QString downloadFolder()
+    {
+        return myDocs() + QLatin1String("/Downloads/Symbisend");
     }
 
     // In USB mass storage mode MyDocs belongs to the computer: the folder is

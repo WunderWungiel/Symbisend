@@ -13,7 +13,9 @@
 #include <cstdlib>
 #include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
 
-#ifdef MEEGO_EDITION_HARMATTAN
+#if defined(Q_OS_SYMBIAN)
+#include "symbianpaths.h"
+#elif defined(MEEGO_EDITION_HARMATTAN)
 #include "harmattanpaths.h"
 #endif
 
@@ -23,21 +25,13 @@ static QString pickLogDir()
 {
 #ifdef MEEGO_EDITION_HARMATTAN
     // The default download folder, so that the log can be copied over USB.
-    const QString shared = HarmattanPaths::myDocs() + QLatin1String("/Downloads/Symbisend");
+    const QString shared = HarmattanPaths::downloadFolder();
     if (HarmattanPaths::myDocsMounted() && QDir().mkpath(shared))
         return shared;
 #endif
 #ifdef Q_OS_SYMBIAN
-    // The default download folder: F:, E:, then C:/Data.
-    const char *candidates[] = { "F:/download/Symbisend", "E:/download/Symbisend",
-                                 "C:/Data/download/Symbisend" };
-    for (unsigned i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
-        QString path = QString::fromLatin1(candidates[i]);
-        QDir root(path.left(3));
-        if (root.exists() && QDir().mkpath(path))
-            return path;
-    }
-    return QDir::currentPath();
+    const QString shared = SymbianPaths::downloadFolder();
+    return shared.isEmpty() ? QDir::currentPath() : shared;
 #else
     QString path = QDir::homePath() + QLatin1String("/.symbisend");
     QDir().mkpath(path);

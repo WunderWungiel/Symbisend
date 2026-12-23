@@ -46,7 +46,7 @@ symbian:LIBS += -lapgrfx -lapparc -lcone -lws32
 symbian:LIBS += -lefsrv
 
 # Gallery thumbnails: ThumbnailManager's headers (the DLL is loaded at run
-# time, see src/thumbnailer.cpp, as the SDK has no import library for it)
+# time, see src/symbianthumbs.cpp, as the SDK has no import library for it)
 symbian:MMP_RULES += "SYSTEMINCLUDE /epoc32/include/platform/mw"
 # The system gallery picker (MGFetch), used before, needed all of these (it
 # left with -46 otherwise; ReadUserData/WriteUserData alone were not enough on
@@ -142,6 +142,12 @@ RESOURCES += web.qrc
 
 # UI strings: the official LocalSend translations and ours (i18n/README.md)
 RESOURCES += i18n.qrc
+
+# The Symbian counterparts of the Harmattan files below
+symbian {
+    SOURCES += src/symbianthumbs.cpp
+    HEADERS += src/symbianthumbs.h src/symbianpaths.h
+}
 
 # QML UI: one for each platform, and what they share (images)
 # "CONFIG+=harmattan_ui" builds the Harmattan UI on the desktop, to look at it

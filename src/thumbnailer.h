@@ -12,28 +12,20 @@
 #include <QTime>
 
 class QTimer;
-class ThumbnailerPrivate;
+class PlatformThumbs;
 
 // Thumbnails of photos and videos for GalleryPage.qml, cached on disk as small
 // JPEGs so QML can show them as file:// URLs and a second visit costs one
 // small file read per cell.
 //
-// They come from the system thumbnail service (ThumbnailManager, what Photos
-// and Videos use): it decodes with the phone's own codecs (hardware JPEG and
-// video), honours EXIF orientation, and often has a grid thumbnail already
-// from the camera or the media harvester. It is asked with the Photos app's
-// own grid settings, so those come straight from its store. The SDK ships
-// its headers but no import library, so thumbnailmanager.dll is loaded at
-// run time and its two
-// factory functions are looked up by ordinal (frozen, see the .cpp); all the
-// rest is virtual. If that fails, available() is false and the grid shows
-// placeholders. On Harmattan HarmattanThumbs does the same job; elsewhere it is
-// always false.
+// The platform's class makes them: SymbianThumbs (the system's
+// ThumbnailManager) or HarmattanThumbs (our own decoding, and Tumbler for
+// videos). This one has what they share: the queue, the retries and the
+// cache. Where there is neither, or the service can't be loaded, available()
+// is false and the grid shows placeholders.
 //
-// The service is asynchronous and runs on this (the UI) thread's active
-// scheduler, so there is no worker thread. A few requests are outstanding at
-// once; the rest wait newest first, so a fast scroll doesn't leave the user
-// waiting behind cells already gone past.
+// A few requests are outstanding at once; the rest wait newest first, so a
+// fast scroll doesn't leave the user waiting behind cells already gone past.
 //
 // A failed or unanswered request is tried again a little later (twice) before
 // ready() reports it as failed: a video just recorded is still being indexed
@@ -56,7 +48,7 @@ public:
     // replaced file gets a new thumbnail by itself.
     static QString thumbPathFor(const QString &path);
 
-    // Whether the system service could be loaded (tried once, on first call).
+    // Whether this phone can make thumbnails.
     bool available();
 
     // Queues a file. Returns at once; ready() comes later, never from inside
@@ -75,11 +67,10 @@ private slots:
     void pump();
     void checkTimeouts();
     void retryDue();
-    // From the service callback: image is null on failure.
+    // From the platform class: image is null on failure.
     void finished(int requestId, const QImage &image, int error);
 
 private:
-    friend class ThumbnailerPrivate;
     void schedulePump();
     // Another try later, or ready() with no thumbnail when out of tries.
     void failed(const QString &path, int edge, int attempt);
@@ -98,7 +89,7 @@ private:
         QTime started;
     };
 
-    ThumbnailerPrivate *d;
+    PlatformThumbs *m_thumbs;
     QList<Job> m_queue;
     QHash<int, Running> m_running;   // request id -> job
     QList<Job> m_retry;              // failed, waiting to be tried again

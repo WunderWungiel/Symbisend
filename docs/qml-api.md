@@ -329,7 +329,7 @@ Methods:
 - `checkedFiles()` → list of paths, in checking order; add them with `selection.addFiles()`
 - Signals: `loadingChanged()`, `foundChanged()`, `countChanged()`, `checkedChanged()`
 
-On Symbian thumbnails come from the system thumbnail service (`Thumbnailer`,
+On Symbian thumbnails come from the system thumbnail service (`SymbianThumbs`,
 ThumbnailManager as used by Photos, with the Photos grid's own settings: generic grid
 size, cropped to a square, optimised for speed, 64K colours; it decodes with the phone's
 codecs and applies the EXIF orientation), loaded at run time from

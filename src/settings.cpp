@@ -12,7 +12,9 @@
 #include <QTimer>
 #include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
 
-#ifdef MEEGO_EDITION_HARMATTAN
+#if defined(Q_OS_SYMBIAN)
+#include "symbianpaths.h"
+#elif defined(MEEGO_EDITION_HARMATTAN)
 #include "harmattanpaths.h"
 #endif
 
@@ -314,17 +316,10 @@ QString Settings::downloadFolderNative() const
 QString Settings::defaultDownloadFolder()
 {
 #ifdef Q_OS_SYMBIAN
-    // Prefer the memory card (F:), then mass memory (E:), then phone memory.
-    const char *candidates[] = { "F:/download/Symbisend", "E:/download/Symbisend",
-                                 "C:/Data/download/Symbisend" };
-    for (unsigned i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
-        QString path = QString::fromLatin1(candidates[i]);
-        if (QDir(path.left(3)).exists() && QDir().mkpath(path))
-            return path;
-    }
-    return QLatin1String("C:/Data/download/Symbisend");
+    const QString path = SymbianPaths::downloadFolder();
+    return path.isEmpty() ? QString::fromLatin1("C:/Data/download/Symbisend") : path;
 #elif defined(MEEGO_EDITION_HARMATTAN)
-    return HarmattanPaths::myDocs() + QLatin1String("/Downloads/Symbisend");
+    return HarmattanPaths::downloadFolder();
 #else
     return QDir::homePath() + QLatin1String("/Downloads/Symbisend");
 #endif
@@ -337,12 +332,7 @@ QString Settings::mediaFolder(bool video) const
 #endif
 #ifdef Q_OS_SYMBIAN
     // Same drive as the download folder; on C: user files live under C:/Data.
-    QString drive = m_downloadFolder.left(2).toUpper();
-    if (drive.size() != 2 || drive.at(1) != QLatin1Char(':'))
-        drive = QLatin1String("C:");
-    if (drive == QLatin1String("C:"))
-        drive = QLatin1String("C:/Data");
-    return drive + QLatin1Char('/') + sub;
+    return SymbianPaths::userRoot(m_downloadFolder) + QLatin1Char('/') + sub;
 #elif defined(MEEGO_EDITION_HARMATTAN)
     return HarmattanPaths::myDocs() + QLatin1String(video ? "/Movies/Symbisend" : "/Pictures/Symbisend");
 #else
