@@ -38,6 +38,10 @@
 #define MBEDTLS_NO_PLATFORM_ENTROPY
 #define MBEDTLS_ENTROPY_HARDWARE_ALT    /* platform_glue.c */
 #define MBEDTLS_PLATFORM_ZEROIZE_ALT    /* platform_glue.c */
+#elif defined(__linux__)
+/* Harmattan's kernel has no getrandom(), and its /dev/random (upstream's default)
+ * blocks until enough entropy is collected: about 30 s at every start. */
+#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/urandom"
 #endif
 
 /* --- Hashes, ciphers, DRBG --------------------------------------------- */
