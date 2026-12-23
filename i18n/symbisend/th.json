@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "แอป LocalSend สำหรับ Symbian\nใช้งานร่วมกับ LocalSend ได้ (โปรโตคอล v2)"
+    "descriptionSymbian": "แอป LocalSend สำหรับ Symbian\nใช้งานร่วมกับ LocalSend ได้ (โปรโตคอล v2)",
+    "descriptionHarmattan": "แอป LocalSend สำหรับ MeeGo Harmattan\nใช้งานร่วมกับ LocalSend ได้ (โปรโตคอล v2)"
   },
   "deviceTypes": {
     "desktop": "เดสก์ท็อป",

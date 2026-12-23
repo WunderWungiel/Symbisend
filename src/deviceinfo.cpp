@@ -3,6 +3,8 @@
 
 #include "deviceinfo.h"
 
+#include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
+
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDebug>

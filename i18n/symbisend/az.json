@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian üçün LocalSend klienti.\nLocalSend ilə uyğundur (protokol v2)."
+    "descriptionSymbian": "Symbian üçün LocalSend klienti.\nLocalSend ilə uyğundur (protokol v2).",
+    "descriptionHarmattan": "MeeGo Harmattan üçün LocalSend klienti.\nLocalSend ilə uyğundur (protokol v2)."
   },
   "deviceTypes": {
     "desktop": "Masaüstü",

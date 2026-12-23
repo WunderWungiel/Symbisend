@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "LocalSend клијент за Symbian.\nКомпатибилан са LocalSend-ом (протокол v2)."
+    "descriptionSymbian": "LocalSend клијент за Symbian.\nКомпатибилан са LocalSend-ом (протокол v2).",
+    "descriptionHarmattan": "LocalSend клијент за MeeGo Harmattan.\nКомпатибилан са LocalSend-ом (протокол v2)."
   },
   "deviceTypes": {
     "desktop": "Рачунар",

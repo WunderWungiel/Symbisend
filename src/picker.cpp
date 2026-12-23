@@ -82,6 +82,8 @@ void Picker::showInfo(const QString &text)
     });
     if (err != KErrNone)
         qWarning() << "Picker: info note failed, error" << err;
+#elif defined(SYMBISEND_HARMATTAN_UI)
+    emit infoRequested(text);
 #else
     QMessageBox::information(0, QLatin1String("Symbisend"), text);
 #endif

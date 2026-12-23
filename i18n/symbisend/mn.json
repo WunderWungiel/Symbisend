@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian-д зориулсан LocalSend клиент.\nLocalSend-тэй нийцтэй (v2 протокол)."
+    "descriptionSymbian": "Symbian-д зориулсан LocalSend клиент.\nLocalSend-тэй нийцтэй (v2 протокол).",
+    "descriptionHarmattan": "MeeGo Harmattan-д зориулсан LocalSend клиент.\nLocalSend-тэй нийцтэй (v2 протокол)."
   },
   "deviceTypes": {
     "desktop": "Компьютер",

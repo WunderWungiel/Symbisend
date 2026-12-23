@@ -9,6 +9,11 @@
 
 #include <QFileInfo>
 #include <QHash>
+#include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
+
+#ifdef MEEGO_EDITION_HARMATTAN
+#include "harmattanpaths.h"
+#endif
 
 #if defined(Q_OS_SYMBIAN) || defined(Q_OS_WIN)
 #define SYMBISEND_HAS_DRIVES
@@ -16,6 +21,7 @@
 
 FolderModel::FolderModel(QObject *parent)
     : QAbstractListModel(parent)
+    , m_foldersOnly(false)
     , m_locale(QLocale::system())
 {
     QHash<int, QByteArray> roles;
@@ -37,6 +43,8 @@ QString FolderModel::startFolder()
 {
 #ifdef SYMBISEND_HAS_DRIVES
     return QString();
+#elif defined(MEEGO_EDITION_HARMATTAN)
+    return HarmattanPaths::myDocs();
 #else
     return QDir::homePath();
 #endif
@@ -75,6 +83,9 @@ bool FolderModel::atRoot() const
 {
 #ifdef SYMBISEND_HAS_DRIVES
     return m_folder.isEmpty();
+#elif defined(MEEGO_EDITION_HARMATTAN)
+    // User files are all below MyDocs; the rest is the system's.
+    return m_folder == startFolder() || QDir(m_folder).isRoot();
 #else
     return QDir(m_folder).isRoot();
 #endif
@@ -128,7 +139,7 @@ bool FolderModel::load(const QString &folder)
         // Without QDir::Hidden, hidden files and folders are left out, as in
         // SelectionModel::addFolder().
         QFileInfoList infos = dir.entryInfoList(
-                    QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable,
+                    (m_foldersOnly ? QDir::Dirs : QDir::AllEntries) | QDir::NoDotAndDotDot | QDir::Readable,
                     QDir::DirsFirst | QDir::Name | QDir::IgnoreCase);
         foreach (const QFileInfo &fi, infos) {
             Entry e;
@@ -191,6 +202,20 @@ void FolderModel::openStart()
 {
     if (!load(startFolder()))
         qWarning() << "FolderModel: can't list" << startFolder();
+}
+
+void FolderModel::openPath(const QString &path)
+{
+    if (path.isEmpty() || !QFileInfo(path).isDir() || !load(QDir::cleanPath(path)))
+        openStart();
+}
+
+void FolderModel::setFoldersOnly(bool on)
+{
+    if (on == m_foldersOnly)
+        return;
+    m_foldersOnly = on;
+    emit foldersOnlyChanged();
 }
 
 void FolderModel::toggle(int index)

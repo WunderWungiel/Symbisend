@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian용 LocalSend 클라이언트\nLocalSend(프로토콜 v2)와 호환됩니다."
+    "descriptionSymbian": "Symbian용 LocalSend 클라이언트\nLocalSend(프로토콜 v2)와 호환됩니다.",
+    "descriptionHarmattan": "MeeGo Harmattan용 LocalSend 클라이언트\nLocalSend(프로토콜 v2)와 호환됩니다."
   },
   "deviceTypes": {
     "desktop": "데스크톱",

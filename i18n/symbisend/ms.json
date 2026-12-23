@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Klien LocalSend untuk Symbian.\nSerasi dengan LocalSend (protokol v2)."
+    "descriptionSymbian": "Klien LocalSend untuk Symbian.\nSerasi dengan LocalSend (protokol v2).",
+    "descriptionHarmattan": "Klien LocalSend untuk MeeGo Harmattan.\nSerasi dengan LocalSend (protokol v2)."
   },
   "deviceTypes": {
     "desktop": "Desktop",

@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian-এর জন্য একটি LocalSend ক্লায়েন্ট।\nLocalSend (প্রোটোকল v2)-এর সাথে সামঞ্জস্যপূর্ণ।"
+    "descriptionSymbian": "Symbian-এর জন্য একটি LocalSend ক্লায়েন্ট।\nLocalSend (প্রোটোকল v2)-এর সাথে সামঞ্জস্যপূর্ণ।",
+    "descriptionHarmattan": "MeeGo Harmattan-এর জন্য একটি LocalSend ক্লায়েন্ট।\nLocalSend (প্রোটোকল v2)-এর সাথে সামঞ্জস্যপূর্ণ।"
   },
   "deviceTypes": {
     "desktop": "ডেস্কটপ",

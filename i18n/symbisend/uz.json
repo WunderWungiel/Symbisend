@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian uchun LocalSend klienti.\nLocalSend bilan mos (v2 protokoli)."
+    "descriptionSymbian": "Symbian uchun LocalSend klienti.\nLocalSend bilan mos (v2 protokoli).",
+    "descriptionHarmattan": "MeeGo Harmattan uchun LocalSend klienti.\nLocalSend bilan mos (v2 protokoli)."
   },
   "deviceTypes": {
     "desktop": "Kompyuter",

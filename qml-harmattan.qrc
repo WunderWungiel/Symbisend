@@ -1,0 +1,50 @@
+<RCC>
+    <!-- The MeeGo Harmattan UI (with qml-common.qrc). -->
+    <qresource prefix="/">
+        <file>qml/harmattan/AboutPage.qml</file>
+        <file>qml/harmattan/ActionButton.qml</file>
+        <file>qml/harmattan/AddressSheet.qml</file>
+        <file>qml/harmattan/BaseDialog.qml</file>
+        <file>qml/harmattan/CheckedSummary.qml</file>
+        <file>qml/harmattan/ChoiceDialog.qml</file>
+        <file>qml/harmattan/DeviceDetailsPage.qml</file>
+        <file>qml/harmattan/DialogLabel.qml</file>
+        <file>qml/harmattan/FavoriteSheet.qml</file>
+        <file>qml/harmattan/FavoritesPage.qml</file>
+        <file>qml/harmattan/FileBrowserPage.qml</file>
+        <file>qml/harmattan/FileNameSheet.qml</file>
+        <file>qml/harmattan/FolderPickerPage.qml</file>
+        <file>qml/harmattan/FolderRow.qml</file>
+        <file>qml/harmattan/GalleryPage.qml</file>
+        <file>qml/harmattan/HistoryPage.qml</file>
+        <file>qml/harmattan/IconButton.qml</file>
+        <file>qml/harmattan/InputSheet.qml</file>
+        <file>qml/harmattan/LogPage.qml</file>
+        <file>qml/harmattan/OpenFileDialog.qml</file>
+        <file>qml/harmattan/PageHeader.qml</file>
+        <file>qml/harmattan/PeerItem.qml</file>
+        <file>qml/harmattan/QrCodeDialog.qml</file>
+        <file>qml/harmattan/ReceiveDialog.qml</file>
+        <file>qml/harmattan/ReceiveLinkPage.qml</file>
+        <file>qml/harmattan/ReceiveOptionsPage.qml</file>
+        <file>qml/harmattan/ReceivePage.qml</file>
+        <file>qml/harmattan/ReceivedTextPage.qml</file>
+        <file>qml/harmattan/RowItem.qml</file>
+        <file>qml/harmattan/SelectionCard.qml</file>
+        <file>qml/harmattan/SelectionPage.qml</file>
+        <file>qml/harmattan/SelectionTile.qml</file>
+        <file>qml/harmattan/SendDialog.qml</file>
+        <file>qml/harmattan/SendOptionButton.qml</file>
+        <file>qml/harmattan/SendPage.qml</file>
+        <file>qml/harmattan/SendTextPage.qml</file>
+        <file>qml/harmattan/SettingsHeading.qml</file>
+        <file>qml/harmattan/SettingsItem.qml</file>
+        <file>qml/harmattan/SettingsNote.qml</file>
+        <file>qml/harmattan/SettingsPage.qml</file>
+        <file>qml/harmattan/SettingsSwitch.qml</file>
+        <file>qml/harmattan/Ui.qml</file>
+        <file>qml/harmattan/ValueSheet.qml</file>
+        <file>qml/harmattan/VerifyDialog.qml</file>
+        <file>qml/harmattan/main.qml</file>
+    </qresource>
+</RCC>

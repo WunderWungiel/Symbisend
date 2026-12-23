@@ -27,8 +27,8 @@ class ThumbnailerPrivate;
 // run time and its two
 // factory functions are looked up by ordinal (frozen, see the .cpp); all the
 // rest is virtual. If that fails, available() is false and the grid shows
-// placeholders. Elsewhere than Symbian it is always false for now (Harmattan
-// could use Tumbler behind the same interface).
+// placeholders. On Harmattan HarmattanThumbs does the same job; elsewhere it is
+// always false.
 //
 // The service is asynchronous and runs on this (the UI) thread's active
 // scheduler, so there is no worker thread. A few requests are outstanding at
@@ -75,11 +75,11 @@ private slots:
     void pump();
     void checkTimeouts();
     void retryDue();
+    // From the service callback: image is null on failure.
+    void finished(int requestId, const QImage &image, int error);
 
 private:
     friend class ThumbnailerPrivate;
-    // From the service callback: image is null on failure.
-    void finished(int requestId, const QImage &image, int error);
     void schedulePump();
     // Another try later, or ready() with no thumbnail when out of tries.
     void failed(const QString &path, int edge, int attempt);

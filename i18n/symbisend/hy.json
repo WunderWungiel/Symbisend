@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "LocalSend-ի հաճախորդ Symbian-ի համար։\nՀամատեղելի է LocalSend-ի հետ (արձանագրություն v2)։"
+    "descriptionSymbian": "LocalSend-ի հաճախորդ Symbian-ի համար։\nՀամատեղելի է LocalSend-ի հետ (արձանագրություն v2)։",
+    "descriptionHarmattan": "LocalSend-ի հաճախորդ MeeGo Harmattan-ի համար։\nՀամատեղելի է LocalSend-ի հետ (արձանագրություն v2)։"
   },
   "deviceTypes": {
     "desktop": "Համակարգիչ",

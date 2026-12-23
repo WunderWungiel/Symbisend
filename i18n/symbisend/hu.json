@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "LocalSend kliens Symbianhoz.\nKompatibilis a LocalSenddel (v2 protokoll)."
+    "descriptionSymbian": "LocalSend kliens Symbianhoz.\nKompatibilis a LocalSenddel (v2 protokoll).",
+    "descriptionHarmattan": "LocalSend kliens MeeGo Harmattanhoz.\nKompatibilis a LocalSenddel (v2 protokoll)."
   },
   "deviceTypes": {
     "desktop": "Számítógép",

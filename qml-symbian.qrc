@@ -1,0 +1,38 @@
+<RCC>
+    <!-- The Symbian UI (with qml-common.qrc). -->
+    <qresource prefix="/">
+        <file>qml/symbian/AboutPage.qml</file>
+        <file>qml/symbian/AddressDialog.qml</file>
+        <file>qml/symbian/DeviceDetailsPage.qml</file>
+        <file>qml/symbian/FavoriteDialog.qml</file>
+        <file>qml/symbian/FavoritesPage.qml</file>
+        <file>qml/symbian/FileBrowserPage.qml</file>
+        <file>qml/symbian/FileNameDialog.qml</file>
+        <file>qml/symbian/GalleryPage.qml</file>
+        <file>qml/symbian/HistoryPage.qml</file>
+        <file>qml/symbian/LogPage.qml</file>
+        <file>qml/symbian/OpenFileDialog.qml</file>
+        <file>qml/symbian/PeerItem.qml</file>
+        <file>qml/symbian/QrCodeDialog.qml</file>
+        <file>qml/symbian/ReceiveDialog.qml</file>
+        <file>qml/symbian/ReceiveLinkPage.qml</file>
+        <file>qml/symbian/ReceiveOptionsPage.qml</file>
+        <file>qml/symbian/ReceivePage.qml</file>
+        <file>qml/symbian/ReceivedTextPage.qml</file>
+        <file>qml/symbian/SelectionCard.qml</file>
+        <file>qml/symbian/SelectionPage.qml</file>
+        <file>qml/symbian/SelectionTile.qml</file>
+        <file>qml/symbian/SendDialog.qml</file>
+        <file>qml/symbian/SendOptionButton.qml</file>
+        <file>qml/symbian/SendPage.qml</file>
+        <file>qml/symbian/SendTextPage.qml</file>
+        <file>qml/symbian/SettingsHeading.qml</file>
+        <file>qml/symbian/SettingsItem.qml</file>
+        <file>qml/symbian/SettingsNote.qml</file>
+        <file>qml/symbian/SettingsPage.qml</file>
+        <file>qml/symbian/SettingsSwitch.qml</file>
+        <file>qml/symbian/ValueDialog.qml</file>
+        <file>qml/symbian/VerifyDialog.qml</file>
+        <file>qml/symbian/main.qml</file>
+    </qresource>
+</RCC>

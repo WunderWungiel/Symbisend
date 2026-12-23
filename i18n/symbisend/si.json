@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian සඳහා LocalSend යෙදුමක්.\nLocalSend (protocol v2) සමඟ ගැළපේ."
+    "descriptionSymbian": "Symbian සඳහා LocalSend යෙදුමක්.\nLocalSend (protocol v2) සමඟ ගැළපේ.",
+    "descriptionHarmattan": "MeeGo Harmattan සඳහා LocalSend යෙදුමක්.\nLocalSend (protocol v2) සමඟ ගැළපේ."
   },
   "deviceTypes": {
     "desktop": "ඩෙස්ක්ටොප්",

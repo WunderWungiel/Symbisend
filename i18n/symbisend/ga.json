@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Cliant LocalSend le haghaidh Symbian.\nComhoiriúnach le LocalSend (prótacal v2)."
+    "descriptionSymbian": "Cliant LocalSend le haghaidh Symbian.\nComhoiriúnach le LocalSend (prótacal v2).",
+    "descriptionHarmattan": "Cliant LocalSend le haghaidh MeeGo Harmattan.\nComhoiriúnach le LocalSend (prótacal v2)."
   },
   "deviceTypes": {
     "desktop": "Deasc",

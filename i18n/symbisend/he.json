@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "לקוח LocalSend עבור Symbian.\nתואם ל-LocalSend (פרוטוקול v2)."
+    "descriptionSymbian": "לקוח LocalSend עבור Symbian.\nתואם ל-LocalSend (פרוטוקול v2).",
+    "descriptionHarmattan": "לקוח LocalSend עבור MeeGo Harmattan.\nתואם ל-LocalSend (פרוטוקול v2)."
   },
   "deviceTypes": {
     "desktop": "מחשב שולחני",

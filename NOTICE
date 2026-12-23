@@ -28,7 +28,7 @@ QR Code generator library, C version, v1.8.0 (external/qrcodegen)
   MIT License, see the top of qrcodegen.c / qrcodegen.h.
 
 LocalSend web pages (web/upload.html, web/error-403.html) and LocalSend logo
-(qml/Symbisend/images/localsend-logo.svg)
+(qml/common/images/localsend-logo.svg)
   https://github.com/localsend/localsend
   Copyright the LocalSend authors
   Apache License 2.0, see LICENSES/Apache-2.0.txt.
@@ -39,7 +39,7 @@ Symbigram (src/gallerymodel.*: the gallery's folder scan, adapted)
   GNU General Public License v3.0 or later, see LICENSE.
 
 Material Icons (fingerprint-icons/, and the Material Design icons in
-qml/Symbisend/images/)
+qml/common/images/)
   https://github.com/google/material-design-icons
   Copyright Google LLC
   Apache License 2.0, see LICENSES/Apache-2.0.txt.

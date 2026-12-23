@@ -1,6 +1,2 @@
-The Debian Package symbisend
-----------------------------
-
-Comments regarding the Package
-
- -- unknown <>  Mon, 02 Nov 2026 18:17:27 +0000
+Symbisend for MeeGo Harmattan. Built with build_harmattan.bat, see README.md in
+https://github.com/WunderWungiel/Symbisend

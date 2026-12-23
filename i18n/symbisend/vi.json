@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Ứng dụng LocalSend cho Symbian.\nTương thích với LocalSend (giao thức v2)."
+    "descriptionSymbian": "Ứng dụng LocalSend cho Symbian.\nTương thích với LocalSend (giao thức v2).",
+    "descriptionHarmattan": "Ứng dụng LocalSend cho MeeGo Harmattan.\nTương thích với LocalSend (giao thức v2)."
   },
   "deviceTypes": {
     "desktop": "Máy tính",

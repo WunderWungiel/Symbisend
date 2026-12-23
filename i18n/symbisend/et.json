@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "LocalSendi klient Symbianile.\nÜhilduv LocalSendiga (protokoll v2)."
+    "descriptionSymbian": "LocalSendi klient Symbianile.\nÜhilduv LocalSendiga (protokoll v2).",
+    "descriptionHarmattan": "LocalSendi klient MeeGo Harmattanile.\nÜhilduv LocalSendiga (protokoll v2)."
   },
   "deviceTypes": {
     "desktop": "Arvuti",

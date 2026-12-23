@@ -156,6 +156,8 @@ public:
     // State "request": the native folder picker, for this session's folder
     // (returns at once, `folder` changes when the user confirms one).
     Q_INVOKABLE void pickFolder();
+    // State "request": the folder chosen in our own folder browser (Harmattan).
+    Q_INVOKABLE void useFolder(const QString &path);
     // Stops receiving (files not complete yet are deleted).
     Q_INVOKABLE void cancel();
 

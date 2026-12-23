@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Odjemalec LocalSend za Symbian.\nZdružljiv z LocalSend (protokol v2)."
+    "descriptionSymbian": "Odjemalec LocalSend za Symbian.\nZdružljiv z LocalSend (protokol v2).",
+    "descriptionHarmattan": "Odjemalec LocalSend za MeeGo Harmattan.\nZdružljiv z LocalSend (protokol v2)."
   },
   "deviceTypes": {
     "desktop": "Računalnik",

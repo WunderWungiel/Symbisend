@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "កម្មវិធី LocalSend សម្រាប់ Symbian។\nត្រូវគ្នាជាមួយ LocalSend (protocol v2)។"
+    "descriptionSymbian": "កម្មវិធី LocalSend សម្រាប់ Symbian។\nត្រូវគ្នាជាមួយ LocalSend (protocol v2)។",
+    "descriptionHarmattan": "កម្មវិធី LocalSend សម្រាប់ MeeGo Harmattan។\nត្រូវគ្នាជាមួយ LocalSend (protocol v2)។"
   },
   "deviceTypes": {
     "desktop": "កុំព្យូទ័រ",

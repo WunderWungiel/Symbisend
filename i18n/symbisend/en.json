@@ -1,7 +1,8 @@
 {
   "@info": "Symbisend's own strings, for what the official app has no string for. Looked up as symbisend.<key>; same format as the files in i18n/. Translations go in <language code>.json next to this file.",
   "about": {
-    "description": "A LocalSend client for Symbian.\nCompatible with LocalSend (protocol v2)."
+    "descriptionSymbian": "A LocalSend client for Symbian.\nCompatible with LocalSend (protocol v2).",
+    "descriptionHarmattan": "A LocalSend client for MeeGo Harmattan.\nCompatible with LocalSend (protocol v2)."
   },
   "deviceTypes": {
     "desktop": "Desktop",

@@ -28,9 +28,11 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(QString folder READ folder NOTIFY folderChanged)
     // The folder for display (native separators); "" for the drive list.
     Q_PROPERTY(QString folderText READ folderText NOTIFY folderChanged)
-    // Nothing above: the drive list (Symbian, Windows) or "/".
+    // Nothing above: the drive list (Symbian, Windows), MyDocs (Harmattan) or "/".
     Q_PROPERTY(bool atRoot READ atRoot NOTIFY folderChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY folderChanged)
+    // Leaves files out (for choosing a folder). Set before openStart().
+    Q_PROPERTY(bool foldersOnly READ foldersOnly WRITE setFoldersOnly NOTIFY foldersOnlyChanged)
     // Checked files, in all folders.
     Q_PROPERTY(int checkedCount READ checkedCount NOTIFY checkedChanged)
     // Total size of the checked files.
@@ -56,6 +58,8 @@ public:
     QString folder() const { return m_folder; }
     QString folderText() const;
     bool atRoot() const;
+    bool foldersOnly() const { return m_foldersOnly; }
+    void setFoldersOnly(bool on);
     int checkedCount() const { return m_checked.size(); }
     QString checkedSizeText() const;
 
@@ -68,6 +72,8 @@ public:
     // Lists the start folder (the drive list, or home without drives); the
     // page calls it each time it is shown.
     Q_INVOKABLE void openStart();
+    // Lists the folder at path, or the start folder if it can't be read.
+    Q_INVOKABLE void openPath(const QString &path);
     // Checks or unchecks the file at index (folders and drives: nothing).
     Q_INVOKABLE void toggle(int index);
     Q_INVOKABLE void clearChecked();
@@ -76,6 +82,7 @@ public:
 
 signals:
     void folderChanged();
+    void foldersOnlyChanged();
     void checkedChanged();
     // path is native ("E:\Private").
     void openFailed(const QString &path);
@@ -102,6 +109,7 @@ private:
     static QString key(const QString &path) { return path.toLower(); }
 
     QString m_folder;
+    bool m_foldersOnly;
     QList<Entry> m_entries;
     QList<Checked> m_checked;          // in checking order
     QSet<QString> m_checkedKeys;       // key() of every m_checked path

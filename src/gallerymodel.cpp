@@ -15,7 +15,11 @@
 #include <QUrl>
 #include <QtAlgorithms>
 
-#ifndef Q_OS_SYMBIAN
+#include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
+
+#ifdef MEEGO_EDITION_HARMATTAN
+#include "harmattanpaths.h"
+#elif !defined(Q_OS_SYMBIAN)
 #include <QDesktopServices>
 #endif
 
@@ -145,6 +149,12 @@ void GalleryModel::load()
         for (int f = 0; f < int(sizeof(KFolders) / sizeof(KFolders[0])); ++f)
             roots << root + QLatin1String(KFolders[f]);
     }
+#elif defined(MEEGO_EDITION_HARMATTAN)
+    // The camera, the Gallery's folders, and downloads (received files).
+    Q_UNUSED(KFolders);
+    const char *const folders[] = { "/DCIM", "/Pictures", "/Movies", "/Videos", "/Downloads" };
+    for (int f = 0; f < int(sizeof(folders) / sizeof(folders[0])); ++f)
+        roots << HarmattanPaths::myDocs() + QLatin1String(folders[f]);
 #else
     Q_UNUSED(KFolders);
     roots << QDesktopServices::storageLocation(QDesktopServices::PicturesLocation)

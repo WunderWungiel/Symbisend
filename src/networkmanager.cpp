@@ -5,6 +5,9 @@
 
 #include <QDebug>
 #include <QNetworkInterface>
+#ifndef Q_OS_WIN // there it brings in windows.h, whose "interface" macro breaks this file
+#include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
+#endif
 
 #ifdef Q_OS_SYMBIAN
 #include <sys/socket.h>
@@ -118,6 +121,20 @@ void NetworkManager::goOffline(const char *reason)
     emit onlineChanged();
 }
 
+// Harmattan: neither the USB cable (usb0, developer mode) nor the operator's
+// network (gprs0) has devices to talk to.
+static bool isLocalNetwork(const QNetworkInterface &iface)
+{
+#ifdef MEEGO_EDITION_HARMATTAN
+    const QString name = iface.name();
+    return !name.startsWith(QLatin1String("usb")) && !name.startsWith(QLatin1String("gprs"))
+            && !name.startsWith(QLatin1String("rmnet")) && !name.startsWith(QLatin1String("phonet"));
+#else
+    Q_UNUSED(iface);
+    return true;
+#endif
+}
+
 void NetworkManager::detectLocalAddress()
 {
     m_localAddress = QHostAddress();
@@ -125,10 +142,12 @@ void NetworkManager::detectLocalAddress()
 
     QList<QNetworkAddressEntry> entries;
     QNetworkInterface iface = m_session->interface();
-    if (iface.isValid())
+    if (iface.isValid() && isLocalNetwork(iface))
         entries = iface.addressEntries();
     if (entries.isEmpty()) {
         foreach (const QNetworkInterface &i, QNetworkInterface::allInterfaces()) {
+            if (!isLocalNetwork(i))
+                continue;
             if (!(i.flags() & QNetworkInterface::IsUp) || (i.flags() & QNetworkInterface::IsLoopBack))
                 continue;
             entries += i.addressEntries();

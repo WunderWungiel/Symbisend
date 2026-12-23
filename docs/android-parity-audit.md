@@ -28,7 +28,7 @@ git clone --depth 1 https://github.com/localsend/protocol.git
 
 - [x] Fixed
 
-- **Ours:** the dialog only opens on state `request` (`qml/Symbisend/main.qml:67`). Quick save, favourites and link auto-accept skip that state, so there's no progress, Cancel or result.
+- **Ours:** the dialog only opens on state `request` (`qml/symbian/main.qml:67`). Quick save, favourites and link auto-accept skip that state, so there's no progress, Cancel or result.
 - **Official:** the progress page opens at once.
 - **Fix:** also open the dialog on `receiving`, and on `failed` for when the download folder can't be created.
 

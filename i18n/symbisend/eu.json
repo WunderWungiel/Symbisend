@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "LocalSend bezero bat Symbianentzat.\nLocalSend-ekin bateragarria (v2 protokoloa)."
+    "descriptionSymbian": "LocalSend bezero bat Symbianentzat.\nLocalSend-ekin bateragarria (v2 protokoloa).",
+    "descriptionHarmattan": "LocalSend bezero bat MeeGo Harmattanentzat.\nLocalSend-ekin bateragarria (v2 protokoloa)."
   },
   "deviceTypes": {
     "desktop": "Mahaigainekoa",

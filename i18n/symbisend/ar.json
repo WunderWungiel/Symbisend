@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "عميل LocalSend لنظام Symbian.\nمتوافق مع LocalSend (البروتوكول v2)."
+    "descriptionSymbian": "عميل LocalSend لنظام Symbian.\nمتوافق مع LocalSend (البروتوكول v2).",
+    "descriptionHarmattan": "عميل LocalSend لنظام MeeGo Harmattan.\nمتوافق مع LocalSend (البروتوكول v2)."
   },
   "deviceTypes": {
     "desktop": "حاسوب مكتبي",

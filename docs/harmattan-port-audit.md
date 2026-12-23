@@ -2,6 +2,12 @@
 
 Goal: find everything that is specific to Symbian in Symbisend, and what it needs on MeeGo 1.2 Harmattan.
 
+> **Status, 2026-12-23: ported.** Everything below was written before the port and is kept as
+> the background to it. Option A was chosen for item 1: `qml/symbian/` and `qml/harmattan/`
+> are equal, with `qml/common/` for what they share. Items 1-6, 9 and 10 are done; item 7 is
+> done as far as interfaces go (USB and cellular are skipped). Open: the rest of item 7 and
+> the "Test on the N9" list, which need the phone, and item 11, which is optional.
+
 Audit of 2026-11-05, on `26e468a`. Sources: this repo, the Harmattan Developer Library (`~/Desktop/harmattan-dev-md`), and the Madde target `harmattan_10.2011.34-1_rt1.2` with its sysroot (`C:\QtSDK\Madde\sysroots\harmattan_sysroot_10.2011.34-1_slim`).
 
 Given, and not audited: Qt's own TLS on the N9 (the OpenSSL 1.0.2 patch with its rebuilt QtNetwork). See item 3 for the one place where our code touches OpenSSL directly.
@@ -57,7 +63,7 @@ Item 3 below (our direct `libcrypto` link) is the one to look at first, because 
 
 ### 1. The whole QML UI is Symbian-only
 
-- [ ] Fixed
+- [x] Fixed
 
 The module tree on Harmattan is `com/nokia/{meego,extras,OMB,OviNotifications}` (Sysroot). QML has no conditional import, so every file that imports a component set needs a Harmattan version.
 
@@ -101,7 +107,7 @@ I recommend A because `docs/qml-api.md` is already the shared contract, and almo
 
 ### 2. No native pickers
 
-- [ ] Fixed
+- [x] Fixed
 
 `Picker::runFilePicker`, `runMediaPicker`, `runFolderPicker` (`src/picker.cpp:122`, `:146`, `:182`) and `Settings::chooseFolder` (`src/settings.cpp:283`).
 
@@ -114,7 +120,7 @@ I recommend A because `docs/qml-api.md` is already the shared contract, and almo
 
 ### 3. Our direct `libcrypto` link may clash with the patched OpenSSL
 
-- [ ] Fixed
+- [x] Fixed
 
 `Symbisend.pro` links `-lcrypto` for `ClientIdentity::generate()` (`src/clientidentity.cpp`). Built result: the binary has `NEEDED libcrypto.so.0.9.8`.
 
@@ -134,7 +140,7 @@ Quick check first, on the N9: `ldconfig -p | grep -E 'ssl|crypto'`.
 
 ### 4. `Picker::showInfo` blocks
 
-- [ ] Fixed
+- [x] Fixed
 
 `src/picker.cpp:93`. The contract in `picker.h` says it returns at once and hides by itself, but the `#else` branch is a modal `QMessageBox::information()`, a QWidget. Called from 11 places in QML.
 
@@ -150,7 +156,7 @@ Quick check first, on the N9: `ldconfig -p | grep -E 'ssl|crypto'`.
 
 ### 6. Paths
 
-- [ ] Fixed
+- [x] Fixed
 
 Docs: `/home/user` is a 2 GB partition for app data, `/home/user/MyDocs` (VFAT, 58 GB) holds user files and is what USB exposes. Applications must not store in `HomeLocation`, and filling `/home/user` is an explicit warning.
 
@@ -191,7 +197,7 @@ File names need nothing: `Receiver::safeRelativePath` already removes what VFAT 
 
 ### 9. Packaging and build
 
-- [ ] Fixed
+- [x] Fixed
 
 Building needs no `.pro` work, apart from item 3. Packaging is the Qt Creator wizard's unfinished output (Built):
 
@@ -217,7 +223,7 @@ I removed the `moc_*`, `Makefile` and other Symbian output from the copy first. 
 
 ### 10. Small fixes
 
-- [ ] Fixed
+- [x] Fixed
 
 - **`deviceModel` is wrong.** `src/deviceinfo.cpp:69` tests `MEEGO_EDITION_HARMATTAN`, but that define comes from `qplatformdefs.h`, which isn't included. Built: `deviceinfo.o` contains `"Qt"`, not `"Nokia"`. The N9 would announce itself as "Qt". Add `#include <qplatformdefs.h>`. Every future Harmattan `#ifdef` has the same trap.
 - **Runtime is 4.7.4 here.** Docs and sysroot agree, so "compile against 4.7.4, run on 4.8" in `CLAUDE.md` doesn't hold on the N9. Nothing in our code depends on 4.8, but mention it there.

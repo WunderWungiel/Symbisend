@@ -16,10 +16,17 @@
 #ifndef Q_OS_SYMBIAN
 #include <QDesktopServices>
 #endif
+#ifdef SYMBISEND_HARMATTAN_UI
+#include "harmattanthumbs.h"
+#endif
 
 namespace
 {
+#ifdef SYMBISEND_HARMATTAN_UI
+    const int KMaxEdge = 220;           // 4/3 of a grid cell on the 480 px wide N9
+#else
     const int KMaxEdge = 160;           // one grid cell, with a little to spare
+#endif
     const int KJpegQuality = 82;
     const int KMaxRunning = 3;          // requests outstanding at the service
     const int KTimeoutMs = 20000;       // a request that never answers
@@ -210,7 +217,24 @@ private:
     CThumbnailManager *m_manager;
 };
 
-#else // !Q_OS_SYMBIAN
+#elif defined(SYMBISEND_HARMATTAN_UI)
+
+class ThumbnailerPrivate
+{
+public:
+    explicit ThumbnailerPrivate(Thumbnailer *q) : m_thumbs(new HarmattanThumbs(KMaxEdge, q))
+    {
+        QObject::connect(m_thumbs, SIGNAL(done(int,QImage,int)), q, SLOT(finished(int,QImage,int)));
+    }
+    bool load() { return true; }
+    int start(const QString &path) { return m_thumbs->start(path); }
+    void cancel(int id) { m_thumbs->cancel(id); }
+
+private:
+    HarmattanThumbs *m_thumbs; // owned by the Thumbnailer
+};
+
+#else // neither Symbian nor Harmattan
 
 class ThumbnailerPrivate
 {

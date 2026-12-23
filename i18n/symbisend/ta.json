@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian-க்கான LocalSend கிளையன்ட்.\nLocalSend (நெறிமுறை v2) உடன் இணக்கமானது."
+    "descriptionSymbian": "Symbian-க்கான LocalSend கிளையன்ட்.\nLocalSend (நெறிமுறை v2) உடன் இணக்கமானது.",
+    "descriptionHarmattan": "MeeGo Harmattan-க்கான LocalSend கிளையன்ட்.\nLocalSend (நெறிமுறை v2) உடன் இணக்கமானது."
   },
   "deviceTypes": {
     "desktop": "டெஸ்க்டாப்",

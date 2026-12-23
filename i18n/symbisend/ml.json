@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian-നുള്ള ഒരു LocalSend ക്ലയന്റ്.\nLocalSend (പ്രോട്ടോക്കോൾ v2) ന് അനുയോജ്യം."
+    "descriptionSymbian": "Symbian-നുള്ള ഒരു LocalSend ക്ലയന്റ്.\nLocalSend (പ്രോട്ടോക്കോൾ v2) ന് അനുയോജ്യം.",
+    "descriptionHarmattan": "MeeGo Harmattan-നുള്ള ഒരു LocalSend ക്ലയന്റ്.\nLocalSend (പ്രോട്ടോക്കോൾ v2) ന് അനുയോജ്യം."
   },
   "deviceTypes": {
     "desktop": "ഡെസ്ക്ടോപ്പ്",

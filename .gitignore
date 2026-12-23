@@ -29,3 +29,8 @@ Symbisend.loc
 debug/
 release/
 *-build-*/
+
+# Harmattan build (build_harmattan.bat)
+build-harmattan/
+*.deb
+*_armel.changes

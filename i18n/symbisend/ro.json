@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Un client LocalSend pentru Symbian.\nCompatibil cu LocalSend (protocol v2)."
+    "descriptionSymbian": "Un client LocalSend pentru Symbian.\nCompatibil cu LocalSend (protocol v2).",
+    "descriptionHarmattan": "Un client LocalSend pentru MeeGo Harmattan.\nCompatibil cu LocalSend (protocol v2)."
   },
   "deviceTypes": {
     "desktop": "Computer",

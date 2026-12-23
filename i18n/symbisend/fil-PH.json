@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Isang LocalSend client para sa Symbian.\nCompatible sa LocalSend (protocol v2)."
+    "descriptionSymbian": "Isang LocalSend client para sa Symbian.\nCompatible sa LocalSend (protocol v2).",
+    "descriptionHarmattan": "Isang LocalSend client para sa MeeGo Harmattan.\nCompatible sa LocalSend (protocol v2)."
   },
   "deviceTypes": {
     "desktop": "Desktop",

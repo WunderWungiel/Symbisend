@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "LocalSend-asiakas Symbianille.\nYhteensopiva LocalSendin (protokolla v2) kanssa."
+    "descriptionSymbian": "LocalSend-asiakas Symbianille.\nYhteensopiva LocalSendin (protokolla v2) kanssa.",
+    "descriptionHarmattan": "LocalSend-asiakas MeeGo Harmattanille.\nYhteensopiva LocalSendin (protokolla v2) kanssa."
   },
   "deviceTypes": {
     "desktop": "Tietokone",

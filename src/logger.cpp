@@ -11,11 +11,22 @@
 #include <QTextStream>
 #include <cstdio>
 #include <cstdlib>
+#include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
+
+#ifdef MEEGO_EDITION_HARMATTAN
+#include "harmattanpaths.h"
+#endif
 
 static const int kMaxLines = 300;
 
 static QString pickLogDir()
 {
+#ifdef MEEGO_EDITION_HARMATTAN
+    // The default download folder, so that the log can be copied over USB.
+    const QString shared = HarmattanPaths::myDocs() + QLatin1String("/Downloads/Symbisend");
+    if (HarmattanPaths::myDocsMounted() && QDir().mkpath(shared))
+        return shared;
+#endif
 #ifdef Q_OS_SYMBIAN
     // The default download folder: F:, E:, then C:/Data.
     const char *candidates[] = { "F:/download/Symbisend", "E:/download/Symbisend",

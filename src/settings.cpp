@@ -10,6 +10,11 @@
 #include <QHostAddress>
 #include <QSettings>
 #include <QTimer>
+#include <qplatformdefs.h> // MEEGO_EDITION_HARMATTAN
+
+#ifdef MEEGO_EDITION_HARMATTAN
+#include "harmattanpaths.h"
+#endif
 
 #ifdef Q_OS_SYMBIAN
 #include <AknCommonDialogsDynMem.h>
@@ -318,6 +323,8 @@ QString Settings::defaultDownloadFolder()
             return path;
     }
     return QLatin1String("C:/Data/download/Symbisend");
+#elif defined(MEEGO_EDITION_HARMATTAN)
+    return HarmattanPaths::myDocs() + QLatin1String("/Downloads/Symbisend");
 #else
     return QDir::homePath() + QLatin1String("/Downloads/Symbisend");
 #endif
@@ -325,7 +332,9 @@ QString Settings::defaultDownloadFolder()
 
 QString Settings::mediaFolder(bool video) const
 {
+#ifndef MEEGO_EDITION_HARMATTAN
     const QString sub = QLatin1String(video ? "Videos/Symbisend" : "Images/Symbisend");
+#endif
 #ifdef Q_OS_SYMBIAN
     // Same drive as the download folder; on C: user files live under C:/Data.
     QString drive = m_downloadFolder.left(2).toUpper();
@@ -334,6 +343,8 @@ QString Settings::mediaFolder(bool video) const
     if (drive == QLatin1String("C:"))
         drive = QLatin1String("C:/Data");
     return drive + QLatin1Char('/') + sub;
+#elif defined(MEEGO_EDITION_HARMATTAN)
+    return HarmattanPaths::myDocs() + QLatin1String(video ? "/Movies/Symbisend" : "/Pictures/Symbisend");
 #else
     const QString base = QDesktopServices::storageLocation(
                 video ? QDesktopServices::MoviesLocation : QDesktopServices::PicturesLocation);
@@ -346,7 +357,7 @@ void Settings::updateDownloadFolder()
 {
     QString folder;
     if (!m_custom.isEmpty()) {
-        if (QDir(m_custom).exists() || QDir().mkpath(m_custom))
+        if (storageAvailable(m_custom) && (QDir(m_custom).exists() || QDir().mkpath(m_custom)))
             folder = m_custom;
         else
             // E.g. the memory card was removed. Keep the choice for next time.
@@ -380,6 +391,22 @@ void Settings::resetDownloadFolder()
     QSettings().remove(QLatin1String(kDownloadFolderKey));
     updateDownloadFolder();
     emit downloadFolderChanged(); // downloadFolderIsDefault changed
+}
+
+void Settings::useDownloadFolder(const QString &path)
+{
+    if (!path.isEmpty())
+        setCustomDownloadFolder(QDir::cleanPath(path));
+}
+
+bool Settings::storageAvailable(const QString &path)
+{
+#ifdef MEEGO_EDITION_HARMATTAN
+    return HarmattanPaths::available(path);
+#else
+    Q_UNUSED(path);
+    return true;
+#endif
 }
 
 void Settings::pickDownloadFolder()

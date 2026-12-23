@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "ແອັບ LocalSend ສຳລັບ Symbian.\nໃຊ້ຮ່ວມກັບ LocalSend ໄດ້ (protocol v2)."
+    "descriptionSymbian": "ແອັບ LocalSend ສຳລັບ Symbian.\nໃຊ້ຮ່ວມກັບ LocalSend ໄດ້ (protocol v2).",
+    "descriptionHarmattan": "ແອັບ LocalSend ສຳລັບ MeeGo Harmattan.\nໃຊ້ຮ່ວມກັບ LocalSend ໄດ້ (protocol v2)."
   },
   "deviceTypes": {
     "desktop": "ເດັສທັອບ",

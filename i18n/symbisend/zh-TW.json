@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "適用於 Symbian 的 LocalSend 用戶端。\n相容於 LocalSend（協定 v2）。"
+    "descriptionSymbian": "適用於 Symbian 的 LocalSend 用戶端。\n相容於 LocalSend（協定 v2）。",
+    "descriptionHarmattan": "適用於 MeeGo Harmattan 的 LocalSend 用戶端。\n相容於 LocalSend（協定 v2）。"
   },
   "deviceTypes": {
     "desktop": "桌面裝置",

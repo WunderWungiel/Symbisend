@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian үчүн LocalSend клиенти.\nLocalSend менен шайкеш (v2 протоколу)."
+    "descriptionSymbian": "Symbian үчүн LocalSend клиенти.\nLocalSend менен шайкеш (v2 протоколу).",
+    "descriptionHarmattan": "MeeGo Harmattan үчүн LocalSend клиенти.\nLocalSend менен шайкеш (v2 протоколу)."
   },
   "deviceTypes": {
     "desktop": "Компьютер",

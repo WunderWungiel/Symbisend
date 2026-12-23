@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian için bir LocalSend istemcisi.\nLocalSend ile uyumlu (protokol v2)."
+    "descriptionSymbian": "Symbian için bir LocalSend istemcisi.\nLocalSend ile uyumlu (protokol v2).",
+    "descriptionHarmattan": "MeeGo Harmattan için bir LocalSend istemcisi.\nLocalSend ile uyumlu (protokol v2)."
   },
   "deviceTypes": {
     "desktop": "Masaüstü",

@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "کلاینت LocalSend برای Symbian.\nسازگار با LocalSend (پروتکل v2)."
+    "descriptionSymbian": "کلاینت LocalSend برای Symbian.\nسازگار با LocalSend (پروتکل v2).",
+    "descriptionHarmattan": "کلاینت LocalSend برای MeeGo Harmattan.\nسازگار با LocalSend (پروتکل v2)."
   },
   "deviceTypes": {
     "desktop": "رایانه رومیزی",

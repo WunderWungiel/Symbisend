@@ -38,7 +38,8 @@ public:
     Q_INVOKABLE void copyText(const QString &text);
     bool clipboardHasText() const { return m_clipboardHasText; }
     // A short native information note (Avkon CAknInformationNote on Symbian,
-    // a message box elsewhere). Returns at once; the note hides by itself.
+    // a message box on the desktop). Returns at once; the note hides by itself.
+    // On Harmattan it only emits infoRequested(), and main.qml shows a banner.
     Q_INVOKABLE void showInfo(const QString &text);
 
 public slots:
@@ -49,6 +50,8 @@ signals:
     void filesPicked(const QStringList &paths);
     void folderPicked(const QString &path);
     void clipboardHasTextChanged();
+    // Harmattan: showInfo() was called.
+    void infoRequested(const QString &text);
 
 private slots:
     void runFilePicker();

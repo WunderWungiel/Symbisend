@@ -1,5 +1,5 @@
-symbisend (0.0.1) unstable; urgency=low
+symbisend (1.3.0) unstable; urgency=low
 
-  * Initial Release.
+  * First version for MeeGo Harmattan.
 
- -- unknown <>  Mon, 02 Nov 2026 18:17:27 +0000
+ -- Wunder Wungiel <WunderWungiel@users.noreply.github.com>  Wed, 23 Dec 2026 12:00:00 +0000

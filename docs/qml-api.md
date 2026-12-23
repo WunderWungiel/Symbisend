@@ -1,8 +1,9 @@
 # Symbisend QML API
 
-C++ objects exposed as context properties (set in `main.cpp`). The QML in
-`qml/Symbisend/` is a plain functional placeholder — restyle or replace freely,
-as long as it uses only what is listed here.
+C++ objects exposed as context properties (set in `main.cpp`), the same for both UIs:
+`qml/symbian/` (Symbian components) and `qml/harmattan/` (MeeGo components). Restyle or
+replace either freely, as long as it uses only what is listed here. What exists or behaves
+differently on one platform says so.
 
 ## `peerModel` — discovered LocalSend devices (ListView model)
 Roles (use as `model.<role>` in delegates; `alias` clashes with a QML keyword):
@@ -149,6 +150,8 @@ Receive:
   the chosen folder is unavailable (card removed) the default is used, but the choice is
   kept.
 - `downloadFolderIsDefault` (bool) — false once the user picked a folder
+- `useDownloadFolder(path)` — takes `path` as the download folder (Harmattan: chosen in
+  `FolderPickerPage`)
 - `pickDownloadFolder()` — opens the native folder picker; returns immediately,
   `downloadFolder` changes when the user confirms (nothing happens on cancel)
 - `resetDownloadFolder()` — back to the default
@@ -213,6 +216,8 @@ Native pickers. Their results go straight into `selection` (connected in `main.c
   **not** signalled (Symbian), so call `checkClipboard()` when the app becomes active
   or the Paste button comes into view.
 - `checkClipboard()` — re-reads the clipboard and updates `clipboardHasText`
+- signal `infoRequested(text)` — Harmattan only: `showInfo()` was called (from QML or C++);
+  `main.qml` shows it in an `InfoBanner`
 - `showInfo(text)` — a native information note (Avkon `CAknInformationNote`, e.g.
   "Clipboard is empty"); returns at once, the note hides by itself
 
@@ -247,8 +252,8 @@ Methods:
 Symbian has no native multi-select file picker, so the Send page's File button opens
 `FileBrowserPage`. One folder's contents (folders first, then by name; hidden entries left
 out), or the drives (Symbian: no D: or Z:, and drives that can't be read, e.g. an empty card
-slot, are hidden; Windows: every drive; elsewhere the browser starts in the home folder and
-`/` is the top). Only files can be checked (the Folder button adds a whole folder); check
+slot, are hidden; Windows: every drive; Harmattan: starts in `/home/user/MyDocs`, which is
+also the top; elsewhere the browser starts in the home folder and `/` is the top). Only files can be checked (the Folder button adds a whole folder); check
 marks are kept while moving between folders. Listing happens on the
 UI thread.
 
@@ -267,6 +272,8 @@ Properties: `folder` (string, `/` separators; `""` = the drive list), `folderTex
 `E:\Images`; `""` for the drive list), `atRoot` (bool), `count` (int), `checkedCount` (int,
 checked files in all folders), `checkedSizeText` (string, their total size).
 Methods:
+- `foldersOnly` (bool, writable) — leaves files out; set before `openStart()`
+- `openPath(path)` — lists that folder, or the start folder if it can't be read
 - `openStart()` — lists the start folder: the drive list (home folder where there are no
   drives). The page calls it each time it is shown.
 - `open(index)` — go into the folder or drive; signal `openFailed(path)` (native path) if it
@@ -280,12 +287,18 @@ Methods:
   `selection.addFiles()` (already selected files are skipped there).
 - Signals: `folderChanged()`, `checkedChanged()`, `openFailed(path)`
 
+## `folderBrowser` — choosing a folder (ListView model, Harmattan only)
+A second `fileBrowser` with `foldersOnly` on. Harmattan has no native pickers, so
+`FolderPickerPage` (opened with `window.pickFolder(startPath, callback)` in `main.qml`)
+replaces them: for a folder to send (`selection.addFolder(path)`), the download folder and
+a transfer's folder.
+
 ## `gallery` — photos and videos (GridView model)
 The Send page's Media button opens `GalleryPage`: the photos and videos in the phone's
 media folders, newest first (the approach of [Symbigram](https://github.com/Symnok/Symbigram)'s
 image picker). Symbian: `Data/Images`, `Data/Videos`, `Images`, `Videos`, `DCIM`,
-`Data/Pictures` and `Pictures` on every drive (not Z:); elsewhere the Pictures and Movies
-folders. The scan visits one folder per event-loop turn, so it never blocks the UI; at most
+`Data/Pictures` and `Pictures` on every drive (not Z:); Harmattan: `DCIM`, `Pictures`,
+`Movies`, `Videos` and `Downloads` in MyDocs; elsewhere the Pictures and Movies folders. The scan visits one folder per event-loop turn, so it never blocks the UI; at most
 4 levels deep, 400 folders, 4000 files. Folders starting with `.` or `_` (such as
 `_PAlbTN`) are skipped. Photos: `jpg`, `jpeg`, `png`, `bmp`, `gif`; videos: `mp4`, `m4v`,
 `3gp`, `3g2`, `mov`, `avi`, `mkv`, `wmv`. A finished scan logs
@@ -309,14 +322,14 @@ Methods:
 - `close()` — the page is gone: stops the scan and drops the thumbnails not yet started
   (the page calls it when it deactivates)
 - `requestThumb(index, edge)` — asks for a photo's or video's thumbnail, at most `edge` px (capped at
-  160) on its longer side. A delegate calls it when it is created, so only cells in or
+  160, Harmattan 220) on its longer side. A delegate calls it when it is created, so only cells in or
   near view are made, the ones asked for last first. Returns at once; the row's `thumb`
   or `thumbFailed` changes when it is done.
 - `toggle(index)`, `clearChecked()`
 - `checkedFiles()` → list of paths, in checking order; add them with `selection.addFiles()`
 - Signals: `loadingChanged()`, `foundChanged()`, `countChanged()`, `checkedChanged()`
 
-Thumbnails of photos and videos come from the system thumbnail service (`Thumbnailer`,
+On Symbian thumbnails come from the system thumbnail service (`Thumbnailer`,
 ThumbnailManager as used by Photos, with the Photos grid's own settings: generic grid
 size, cropped to a square, optimised for speed, 64K colours; it decodes with the phone's
 codecs and applies the EXIF orientation), loaded at run time from
@@ -325,11 +338,15 @@ unanswered one is tried again after 4 s and 8 s before `thumbFailed` (a video ju
 is still being processed by the system when first asked for). They are
 kept as small JPEGs in the app's private folder, `thumbnails/` (keyed by path, size and
 date, so a changed file gets a new one; no size limit). Where the service can't be
-loaded, or elsewhere than Symbian, every row has `thumbFailed` true from the start. The
+loaded, every row has `thumbFailed` true from the start (as on the desktop). The
 earlier cache (`thumbs/`) is deleted at startup. Failures are logged as warnings, e.g.
 `Thumbs: cannot load thumbnailmanager.dll, error E`, `Thumbs: cannot open the thumbnail
 service, error E`, `Thumbs: none for <path> error E after T ms`, `Thumbs: no answer for
 <path> in 20 s, cancelled`.
+
+On Harmattan (`HarmattanThumbs`, the same cache, retries and time limit) photos are decoded in
+a worker thread, with the EXIF orientation applied, and videos come from the system's
+thumbnail service, Tumbler, over D-Bus.
 
 ## `sender` — sending the selection to a device
 One transfer at a time (LocalSend v2: `prepare-upload`, then the accepted files one by
@@ -462,6 +479,8 @@ times the sender gave, like the official app (Symbian files only have the first)
 - `accept()`, `decline()` — in state `request`. `accept()` takes the files selected in
   `receiveFiles` under their names there, and does nothing if none is selected. The others
   get no token, so the sender leaves them out.
+- `useFolder(path)` — in state `request`: saves this transfer in `path` (Harmattan: chosen in
+  `FolderPickerPage`). Ignored in any other state
 - `pickFolder()` — in state `request`: the native folder picker. Returns at once; `folder`
   changes on confirm. For this session only, `settings.downloadFolder` stays as it is.
 - `cancel()` — stops receiving and tells the sender (in `request`: same as `decline()`)

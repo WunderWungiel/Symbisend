@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Ένας πελάτης LocalSend για Symbian.\nΣυμβατός με το LocalSend (πρωτόκολλο v2)."
+    "descriptionSymbian": "Ένας πελάτης LocalSend για Symbian.\nΣυμβατός με το LocalSend (πρωτόκολλο v2).",
+    "descriptionHarmattan": "Ένας πελάτης LocalSend για MeeGo Harmattan.\nΣυμβατός με το LocalSend (πρωτόκολλο v2)."
   },
   "deviceTypes": {
     "desktop": "Υπολογιστής",

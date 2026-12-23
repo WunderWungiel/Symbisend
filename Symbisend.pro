@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wunder Wungiel
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# The QML and images are compiled into the binary (qml.qrc), so no loose
-# folders are deployed. List every new file under qml/Symbisend in qml.qrc.
+# The QML and images are compiled into the binary, so no loose folders are
+# deployed. List every new file under qml/<folder>/ in qml-<folder>.qrc.
 DEPLOYMENTFOLDERS =
 
 # Additional import path used to resolve QML modules in Creator's code model
@@ -143,8 +143,20 @@ RESOURCES += web.qrc
 # UI strings: the official LocalSend translations and ours (i18n/README.md)
 RESOURCES += i18n.qrc
 
-# QML UI and its images, loaded from qrc:/qml/Symbisend/
-RESOURCES += qml.qrc
+# QML UI: one for each platform, and what they share (images)
+# "CONFIG+=harmattan_ui" builds the Harmattan UI on the desktop, to look at it
+# with the Qt SDK's MeeGo components (see CLAUDE.md).
+RESOURCES += qml-common.qrc
+contains(MEEGO_EDITION, harmattan): CONFIG += harmattan_ui
+harmattan_ui {
+    DEFINES += SYMBISEND_HARMATTAN_UI
+    RESOURCES += qml-harmattan.qrc
+    SOURCES += src/harmattanthumbs.cpp
+    HEADERS += src/harmattanthumbs.h src/harmattanpaths.h
+    unix: QT += dbus
+} else {
+    RESOURCES += qml-symbian.qrc
+}
 
 # LocalSend's Verify icons (fingerprint-icons/README.md)
 RESOURCES += fingerprint-icons.qrc

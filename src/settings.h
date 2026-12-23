@@ -133,10 +133,17 @@ public:
     // Opens the native folder picker (asynchronously: returns at once, the
     // property changes when the user confirms a folder).
     Q_INVOKABLE void pickDownloadFolder();
+    // The folder the user chose in our own folder browser (Harmattan, which has
+    // no native picker; FolderPickerPage.qml).
+    Q_INVOKABLE void useDownloadFolder(const QString &path);
     // Forgets the user's choice and goes back to the automatic default.
     Q_INVOKABLE void resetDownloadFolder();
     // Every setting back to its default. A new setting must be added here.
     Q_INVOKABLE void restoreDefaults();
+
+    // False while files can't be saved below path because the storage belongs
+    // to a computer (Harmattan's USB mass storage mode).
+    static bool storageAvailable(const QString &path);
 
     // The native folder picker, starting at `start` (Qt separators). Blocks in
     // a nested event loop, so never call it from a QML click handler. Returns

@@ -470,6 +470,14 @@ void Receiver::runFolderPicker()
     emit optionsChanged();
 }
 
+void Receiver::useFolder(const QString &path)
+{
+    if (path.isEmpty() || m_state != QLatin1String("request"))
+        return;
+    m_folder = QDir::cleanPath(path);
+    emit optionsChanged();
+}
+
 void Receiver::decline()
 {
     if (m_state != QLatin1String("request"))
@@ -508,7 +516,7 @@ HttpResponse Receiver::startSession()
         finish(QLatin1String("finished"));
         return HttpResponse(204);
     }
-    if (!QDir().mkpath(m_folder)) {
+    if (!Settings::storageAvailable(m_folder) || !QDir().mkpath(m_folder)) {
         qWarning() << "Receiver: cannot create" << m_folder;
         finish(QLatin1String("failed"),
                I18n::text("symbisend.errors.cannotCreateFolder", I18n::args("folder", QDir::toNativeSeparators(m_folder))));

@@ -53,6 +53,11 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     SelectionModel selection;
     // The Send page's multi-select file browser (FileBrowserPage.qml).
     FolderModel fileBrowser;
+#ifdef SYMBISEND_HARMATTAN_UI
+    // For choosing a folder: Harmattan has no native picker (FolderPickerPage.qml).
+    FolderModel folderBrowser;
+    folderBrowser.setFoldersOnly(true);
+#endif
     GalleryModel gallery;
     // Everything picked on the Send page goes into the selection.
     QObject::connect(&picker, SIGNAL(filesPicked(QStringList)), &selection, SLOT(addFiles(QStringList)));
@@ -88,6 +93,9 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     ctx->setContextProperty(QLatin1String("picker"), &picker);
     ctx->setContextProperty(QLatin1String("selection"), &selection);
     ctx->setContextProperty(QLatin1String("fileBrowser"), &fileBrowser);
+#ifdef SYMBISEND_HARMATTAN_UI
+    ctx->setContextProperty(QLatin1String("folderBrowser"), &folderBrowser);
+#endif
     ctx->setContextProperty(QLatin1String("gallery"), &gallery);
     ctx->setContextProperty(QLatin1String("sender"), &sender);
     ctx->setContextProperty(QLatin1String("receiver"), &receiver);
@@ -99,11 +107,21 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     viewer.engine()->addImageProvider(QLatin1String("verify"), new VerifyIconProvider);
     viewer.engine()->addImageProvider(QLatin1String("qrcode"), new QrCodeProvider);
 
+#ifdef SYMBISEND_HARMATTAN_UI
+    // The components turn the UI themselves, page by page.
+    viewer.setSource(QUrl(QLatin1String("qrc:/qml/harmattan/main.qml")));
+#else
     viewer.setOrientation(QmlApplicationViewer::ScreenOrientationAuto);
-    viewer.setSource(QUrl(QLatin1String("qrc:/qml/Symbisend/main.qml")));
+    viewer.setSource(QUrl(QLatin1String("qrc:/qml/symbian/main.qml")));
+#endif
     viewer.showExpanded();
 
     network.connectNetwork();
 
-    return app->exec();
+    const int result = app->exec();
+#ifdef SYMBISEND_HARMATTAN_UI
+    // Harmattan's libraries still log after main(), when the Logger is gone.
+    qInstallMsgHandler(0);
+#endif
+    return result;
 }

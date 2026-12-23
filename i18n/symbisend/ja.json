@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian用のLocalSendクライアント\nLocalSend（プロトコルv2）互換"
+    "descriptionSymbian": "Symbian用のLocalSendクライアント\nLocalSend（プロトコルv2）互換",
+    "descriptionHarmattan": "MeeGo Harmattan用のLocalSendクライアント\nLocalSend（プロトコルv2）互換"
   },
   "deviceTypes": {
     "desktop": "デスクトップ",

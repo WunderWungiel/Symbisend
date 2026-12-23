@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "Symbian کے لیے LocalSend کلائنٹ۔\nLocalSend (پروٹوکول v2) کے ساتھ ہم آہنگ۔"
+    "descriptionSymbian": "Symbian کے لیے LocalSend کلائنٹ۔\nLocalSend (پروٹوکول v2) کے ساتھ ہم آہنگ۔",
+    "descriptionHarmattan": "MeeGo Harmattan کے لیے LocalSend کلائنٹ۔\nLocalSend (پروٹوکول v2) کے ساتھ ہم آہنگ۔"
   },
   "deviceTypes": {
     "desktop": "ڈیسک ٹاپ",

@@ -1,6 +1,7 @@
 {
   "about": {
-    "description": "En LocalSend-klient för Symbian.\nKompatibel med LocalSend (protokoll v2)."
+    "descriptionSymbian": "En LocalSend-klient för Symbian.\nKompatibel med LocalSend (protokoll v2).",
+    "descriptionHarmattan": "En LocalSend-klient för MeeGo Harmattan.\nKompatibel med LocalSend (protokoll v2)."
   },
   "deviceTypes": {
     "desktop": "Dator",
