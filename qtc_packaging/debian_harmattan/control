@@ -1,7 +1,7 @@
 Source: symbisend
 Section: user/other
 Priority: optional
-Maintainer: Wunder Wungiel <WunderWungiel@users.noreply.github.com>
+Maintainer: Wunder Wungiel <wunderwungiel@proton.me>
 Build-Depends: debhelper (>= 5), libqt4-dev
 Standards-Version: 3.7.3
 Homepage: https://github.com/WunderWungiel/Symbisend
