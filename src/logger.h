@@ -78,12 +78,13 @@ private slots:
 private:
     explicit Logger(QObject *parent = 0);
     void append(const QString &line);
+    void writeToFile(const QByteArray &data);
     static void messageHandler(QtMsgType type, const char *msg);
 
     mutable QMutex m_mutex; // recursive: a warning raised while logging must not deadlock
     QStringList m_pending;  // lines not yet in the model (guarded by m_mutex)
     QFile m_file;           // guarded by m_mutex
-    QString m_logPath;      // guarded by m_mutex
+    QString m_logPath;      // guarded by m_mutex; empty while file logging is off
     bool m_inHandler;       // same-thread recursion guard (other threads block on m_mutex)
     bool m_notifyPending;   // a flush is scheduled (guarded by m_mutex)
     QTimer m_notifyTimer;

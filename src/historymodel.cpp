@@ -22,6 +22,7 @@
 
 #include "json.h"
 #include "selectionmodel.h"
+#include "settings.h"
 
 #ifdef Q_OS_SYMBIAN
 #include <apacmdln.h>
@@ -165,7 +166,7 @@ bool HistoryModel::openFolder(const QString &folder)
     const QString path = QDir::fromNativeSeparators(folder);
     if (path.isEmpty())
         return false;
-    if (!QDir(path).exists() && !QDir().mkpath(path)) {
+    if (!Settings::storageAvailable(path) || (!QDir(path).exists() && !QDir().mkpath(path))) {
         qWarning() << "History: cannot open folder" << path << "- it does not exist and cannot be created";
         return false;
     }

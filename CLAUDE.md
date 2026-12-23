@@ -61,7 +61,7 @@ Flow:
 - Dialogs are `BaseDialog` (or the stock `QueryDialog`): open and close them with `show()` / `hide()`, because the platform ignores `close()` while a dialog is still opening. They lie on a dark overlay in both themes, so their content is always light (`DialogLabel`, `ActionButton { onDark: true }`).
 - Text is typed on an `InputSheet`, not in a dialog: the keyboard takes half the screen, and hides the toolbar.
 - A component that redefines the default property must put its own children in the base's property by name (`contents: [...]`, see `SettingsItem.qml`), or they end up in the new one.
-- User files live in `/home/user/MyDocs` (`src/harmattanpaths.h`), which is gone while a computer uses it in USB mass storage mode.
+- User files live in `/home/user/MyDocs` (`src/harmattanpaths.h`), which is gone while a computer uses it in USB mass storage mode. Check `Settings::storageAvailable()` before every write there (the mount point stays writable, on the small system partition), and don't keep files open there.
 
 ### Translations
 

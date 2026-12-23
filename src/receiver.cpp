@@ -599,7 +599,7 @@ HttpResponse Receiver::startUpload(const HttpRequest &request)
     const int kind = m_toGallery ? mediaKind(f) : 0;
     if (kind) {
         const QString gallery = m_settings->mediaFolder(kind == 2);
-        if (QDir().mkpath(gallery))
+        if (Settings::storageAvailable(gallery) && QDir().mkpath(gallery))
             base = gallery;
         else
             qWarning() << "Receiver: cannot create" << gallery << "- saving" << f.fileName
@@ -608,10 +608,14 @@ HttpResponse Receiver::startUpload(const HttpRequest &request)
     if (!m_usedFolders.contains(base))
         m_usedFolders.append(base);
     const QString path = uniquePath(QDir::cleanPath(base + QLatin1Char('/') + safeRelativePath(f.fileName)));
-    QDir().mkpath(QFileInfo(path).absolutePath());
+    // Again for every file: MyDocs can go away (USB mode) during a session.
+    const bool available = Settings::storageAvailable(base);
+    if (available)
+        QDir().mkpath(QFileInfo(path).absolutePath());
     QFile *out = new QFile(path);
-    if (!out->open(QIODevice::WriteOnly)) {
-        qWarning() << "Receiver: cannot write" << path << out->errorString();
+    if (!available || !out->open(QIODevice::WriteOnly)) {
+        qWarning() << "Receiver: cannot write" << path
+                   << (available ? out->errorString() : QString::fromLatin1("- storage not available"));
         delete out;
         f.status = Failed;
         f.error = I18n::text("symbisend.errors.cannotCreateFile");

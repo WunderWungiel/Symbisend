@@ -142,7 +142,7 @@ QString Logger::logFilePath() const
 bool Logger::fileLogging() const
 {
     QMutexLocker lock(&m_mutex);
-    return m_file.isOpen();
+    return !m_logPath.isEmpty();
 }
 
 // Called from the GUI thread (Settings::debugLogging).
@@ -152,7 +152,7 @@ void Logger::setFileLogging(bool on)
     bool failed = false;
     {
         QMutexLocker lock(&m_mutex);
-        if (on == m_file.isOpen())
+        if (on == !m_logPath.isEmpty())
             return;
         if (!on) {
             m_file.close();
@@ -179,6 +179,9 @@ void Logger::setFileLogging(bool on)
                     m_file.write(data);
                 }
                 m_logPath = path;
+#ifdef MEEGO_EDITION_HARMATTAN
+                m_file.close(); // see writeToFile()
+#endif
             } else {
                 m_logPath.clear();
                 failed = true;
@@ -225,12 +228,29 @@ void Logger::flushPending()
 }
 
 // Called with m_mutex held, from any thread.
+void Logger::writeToFile(const QByteArray &data)
+{
+#ifdef MEEGO_EDITION_HARMATTAN
+    // Opened for each line: a file kept open on MyDocs could stop the phone
+    // from handing it to the computer (USB mode). While it is away, lines
+    // only go to the Log page.
+    if (!HarmattanPaths::available(m_logPath)
+            || !m_file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Unbuffered))
+        return;
+    m_file.write(data);
+    m_file.close();
+#else
+    m_file.write(data);
+#endif
+}
+
+// Called with m_mutex held, from any thread.
 void Logger::append(const QString &line)
 {
-    if (m_file.isOpen()) {
+    if (!m_logPath.isEmpty()) {
         QByteArray data = line.toUtf8();
         data.append('\n');
-        m_file.write(data);
+        writeToFile(data);
     }
     m_pending.append(line);
     while (m_pending.size() > kMaxLines)

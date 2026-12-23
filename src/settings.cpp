@@ -357,7 +357,9 @@ void Settings::updateDownloadFolder()
 {
     QString folder;
     if (!m_custom.isEmpty()) {
-        if (storageAvailable(m_custom) && (QDir(m_custom).exists() || QDir().mkpath(m_custom)))
+        // Kept while MyDocs is away in USB mode: the default is there too,
+        // and Receiver refuses files until it is back.
+        if (!storageAvailable(m_custom) || QDir(m_custom).exists() || QDir().mkpath(m_custom))
             folder = m_custom;
         else
             // E.g. the memory card was removed. Keep the choice for next time.
