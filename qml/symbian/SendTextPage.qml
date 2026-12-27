@@ -60,6 +60,7 @@ Page {
             left: parent.left; right: parent.right; top: title.bottom; bottom: parent.bottom
             margins: platformStyle.paddingLarge
         }
+        textFormat: TextEdit.PlainText
         text: page.initialText
         placeholderText: i18n.t("dialogs.messageInput.title") + i18n.rev
     }

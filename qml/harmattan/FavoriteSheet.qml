@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // LocalSend's favourite dialog: name, IP address and port of a device, saved
 // to `favorites` on Confirm. Open with openFor(device), device being a
@@ -28,7 +29,7 @@ InputSheet {
 
     titleText: (editing ? i18n.t("dialogs.favoriteEditDialog.titleEdit")
                         : i18n.t("dialogs.favoriteEditDialog.titleAdd")) + i18n.rev
-    valid: validIp(ip) && port >= 1 && port <= 65535
+    valid: Utils.validIp(ip) && port >= 1 && port <= 65535
 
     function clearLookUp() {
         lookUpId = 0
@@ -67,18 +68,6 @@ InputSheet {
         ipField.text = favourite.ip || ""
         portField.text = favourite.port ? String(favourite.port) : ""
         open()
-    }
-
-    // Same check as FavoritesModel::add().
-    function validIp(text) {
-        var parts = text.split(".")
-        if (parts.length != 4)
-            return false
-        for (var i = 0; i < 4; ++i) {
-            if (!/^[0-9]{1,3}$/.test(parts[i]) || parseInt(parts[i], 10) > 255)
-                return false
-        }
-        return true
     }
 
     function save(fp, address) {

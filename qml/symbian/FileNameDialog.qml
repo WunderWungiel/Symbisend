@@ -68,6 +68,7 @@ Dialog {
                 platformInverted: root.platformInverted
                 width: parent.width
                 wrapMode: Text.WrapAnywhere
+                textFormat: Text.PlainText
                 text: i18n.t("dialogs.fileNameInput.original", { original: root.originalName }) + i18n.rev
             }
             TextField {

@@ -182,6 +182,7 @@ Page {
                     horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: platformStyle.fontSizeSmall - 2
                     color: page.mutedColor
+                    textFormat: Text.PlainText
                     text: model.name
                 }
 

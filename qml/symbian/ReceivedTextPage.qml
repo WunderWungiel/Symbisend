@@ -35,6 +35,7 @@ Page {
         }
         elide: Text.ElideRight
         font.pixelSize: 26
+        textFormat: Text.PlainText
         text: page.senderAlias
     }
 
@@ -45,6 +46,7 @@ Page {
             left: parent.left; right: parent.right; top: title.bottom; bottom: parent.bottom
             margins: platformStyle.paddingLarge
         }
+        textFormat: TextEdit.PlainText
         text: page.text
     }
 }

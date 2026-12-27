@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common/utils.js" as Utils
 
 // LocalSend's favourite dialog: name, IP address and port of a device, saved
 // to `favorites` on Confirm. Open with openFor(device), device being a
@@ -67,18 +68,6 @@ CommonDialog {
         ipField.text = favourite.ip || ""
         portField.text = favourite.port ? String(favourite.port) : ""
         open()
-    }
-
-    // Same check as FavoritesModel::add(), for a specific message.
-    function validIp(text) {
-        var parts = text.split(".")
-        if (parts.length != 4)
-            return false
-        for (var i = 0; i < 4; ++i) {
-            if (!/^[0-9]{1,3}$/.test(parts[i]) || parseInt(parts[i], 10) > 255)
-                return false
-        }
-        return true
     }
 
     function save(fp, ip, port) {
@@ -188,7 +177,7 @@ CommonDialog {
         }
         var ip = ipField.text.replace(/^\s+|\s+$/g, "")
         var port = parseInt(portField.text, 10)
-        if (!validIp(ip)) {
+        if (!Utils.validIp(ip)) {
             picker.showInfo(i18n.t("symbisend.general.invalidIp"))
             reopenTimer.start()
             return

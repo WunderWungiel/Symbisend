@@ -45,6 +45,7 @@ Page {
             width: list.width
             wrapMode: Text.WrapAnywhere
             font.pixelSize: platformStyle.fontSizeSmall
+            textFormat: Text.PlainText
             text: model.line
         }
     }

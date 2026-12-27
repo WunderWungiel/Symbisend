@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common/utils.js" as Utils
 
 // One discovered device on the Send page: device-type icon on the left,
 // name on the right with protocol and system badges below it.
@@ -31,13 +32,6 @@ ListItem {
         return isSubTitle ? platformStyle.colorNormalMid : platformStyle.colorNormalLight
     }
 
-    // LocalSend treats a missing/unknown device type as a desktop.
-    function iconName(type) {
-        if (type == "mobile" || type == "web" || type == "headless" || type == "server")
-            return type
-        return "desktop"
-    }
-
     Image {
         id: icon
         anchors { left: root.paddingItem.left; verticalCenter: parent.verticalCenter }
@@ -46,7 +40,7 @@ ListItem {
         sourceSize.width: width
         sourceSize.height: height
         smooth: true
-        source: "../common/images/device-" + root.iconName(root.deviceType)
+        source: "../common/images/device-" + Utils.deviceIconName(root.deviceType)
                 + (root.platformInverted ? "-inverted" : "") + ".svg"
     }
 
@@ -70,6 +64,7 @@ ListItem {
                 id: nameMeasure
                 visible: false
                 font: nameText.font
+                textFormat: Text.PlainText
                 text: root.name
             }
             ListItemText {
@@ -82,6 +77,7 @@ ListItem {
                 platformInverted: root.platformInverted
                 onPlatformInvertedChanged: color = root.textColor(false)
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: root.name
             }
             Image {
@@ -122,6 +118,7 @@ ListItem {
                         anchors.centerIn: parent
                         font { family: platformStyle.fontFamilyRegular; pixelSize: platformStyle.fontSizeSmall }
                         color: root.textColor(true)
+                        textFormat: Text.PlainText
                         text: modelData
                     }
                 }

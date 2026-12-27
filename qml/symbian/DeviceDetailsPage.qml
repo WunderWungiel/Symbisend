@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common/utils.js" as Utils
 
 // Details of one discovered device, opened with the Info button on the Send
 // page. Modelled on LocalSend's DeviceDetailsPage: Favourite / Verify buttons,
@@ -145,6 +146,7 @@ Page {
                         platformInverted: page.platformInverted
                         width: info.valueWidth
                         wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                         text: page.device.alias || ""
                     }
                 }
@@ -160,6 +162,7 @@ Page {
                         platformInverted: page.platformInverted
                         width: info.valueWidth
                         wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                         text: page.device.version ? i18n.t("deviceDetailsPage.info.protocol", { version: page.device.version }) + i18n.rev : ""
                     }
                 }
@@ -230,6 +233,7 @@ Page {
                                 font { family: platformStyle.fontFamilyRegular; pixelSize: platformStyle.fontSizeSmall }
                                 color: page.platformInverted ? platformStyle.colorNormalLightInverted
                                                              : platformStyle.colorNormalLight
+                                textFormat: Text.PlainText
                                 text: modelData.text
                             }
                         }
@@ -252,8 +256,8 @@ Page {
         id: removeFavouriteDialog
         platformInverted: page.platformInverted
         titleText: i18n.t("dialogs.favoriteDeleteDialog.title") + i18n.rev
-        message: i18n.t("dialogs.favoriteDeleteDialog.content",
-                        { name: page.device.alias || i18n.t("sendTab.thisDevice") }) + i18n.rev
+        message: Utils.autoText(i18n.t("dialogs.favoriteDeleteDialog.content",
+                                       { name: page.device.alias || i18n.t("sendTab.thisDevice") })) + i18n.rev
         acceptButtonText: i18n.t("general.delete") + i18n.rev
         rejectButtonText: i18n.t("general.cancel") + i18n.rev
         onAccepted: favorites.remove(page.fingerprint)

@@ -4,6 +4,7 @@
 import QtQuick 1.1
 import com.nokia.symbian 1.1
 import "../common"
+import "../common/utils.js" as Utils
 
 // Progress of a transfer started with sender.send() or sendToAddress():
 // connecting, waiting for the receiver, PIN entry, total progress with the time left in the title, and
@@ -18,13 +19,6 @@ CommonDialog {
     property bool busy: sender.busy
     property string sendState: sender.state
 
-    // 75 -> "1:15"
-    function formatTime(s) {
-        var m = Math.floor(s / 60)
-        var r = s % 60
-        return m + ":" + (r < 10 ? "0" : "") + r
-    }
-
     titleText: {
         var rev = i18n.rev
         if (sendState == "connecting") return i18n.t("symbisend.send.connecting")
@@ -34,7 +28,7 @@ CommonDialog {
         if (sendState == "sending")
             return sender.remainingSeconds < 0 ? i18n.t("symbisend.send.totalProgress")
                                                : i18n.t("progressPage.total.title.sending",
-                                                        { time: formatTime(sender.remainingSeconds) })
+                                                        { time: Utils.formatTime(sender.remainingSeconds) })
         if (sendState == "finished") return i18n.t("general.finished")
         if (sendState == "finishedWithErrors") return i18n.t("progressPage.total.title.finishedError")
         if (sendState == "declined") return i18n.t("web.rejected")
@@ -88,6 +82,7 @@ CommonDialog {
             platformInverted: root.platformInverted
             anchors { left: parent.left; right: parent.right; margins: platformStyle.paddingLarge }
             wrapMode: Text.Wrap
+            textFormat: Text.PlainText
             text: {
                 var rev = i18n.rev
                 var peer = { name: sender.peerAlias }

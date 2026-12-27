@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // Settings tab. Lives inside the TabGroup in main.qml.
 Page {
@@ -22,18 +23,6 @@ Page {
         i18n.t("symbisend.deviceTypes.web") + i18n.rev,
         i18n.t("symbisend.deviceTypes.headless") + i18n.rev,
         i18n.t("symbisend.deviceTypes.server") + i18n.rev]
-
-    function indexOf(values, value) {
-        for (var i = 0; i < values.length; ++i) {
-            if (values[i] == value)
-                return i
-        }
-        return -1
-    }
-    function nameOf(values, names, value) {
-        var i = indexOf(values, value)
-        return i < 0 ? value : names[i]
-    }
 
     PageHeader {
         id: header
@@ -57,13 +46,13 @@ Page {
 
             SettingsItem {
                 title: i18n.t("settingsTab.general.brightness") + i18n.rev
-                subTitle: page.nameOf(page.themeValues, page.themeNames, settings.theme)
-                onClicked: themeDialog.openAt(page.indexOf(page.themeValues, settings.theme))
+                subTitle: Utils.nameOf(page.themeValues, page.themeNames, settings.theme)
+                onClicked: themeDialog.openAt(Utils.indexOf(page.themeValues, settings.theme))
             }
             SettingsItem {
                 title: i18n.t("settingsTab.general.language") + i18n.rev
                 subTitle: i18n.languageName(settings.language) + i18n.rev
-                onClicked: languageDialog.openAt(page.indexOf(i18n.languageCodes, settings.language))
+                onClicked: languageDialog.openAt(Utils.indexOf(i18n.languageCodes, settings.language))
             }
 
             // ------------------------------------------------ Receive
@@ -180,8 +169,8 @@ Page {
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.deviceType") + i18n.rev
-                subTitle: page.nameOf(page.deviceTypeValues, page.deviceTypeNames, myDevice.deviceType)
-                onClicked: deviceTypeDialog.openAt(page.indexOf(page.deviceTypeValues, myDevice.deviceType))
+                subTitle: Utils.nameOf(page.deviceTypeValues, page.deviceTypeNames, myDevice.deviceType)
+                onClicked: deviceTypeDialog.openAt(Utils.indexOf(page.deviceTypeValues, myDevice.deviceType))
             }
             SettingsItem {
                 visible: settings.advancedSettings

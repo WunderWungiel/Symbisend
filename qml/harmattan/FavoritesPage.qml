@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // The favourite devices (the `favorites` model), opened with the heart
 // button on the Send page. Each row shows the name and address; tapping it
@@ -118,7 +119,7 @@ Page {
 
         function openFor(fp, alias) {
             fingerprint = fp
-            message = i18n.t("dialogs.favoriteDeleteDialog.content", { name: alias })
+            message = Utils.autoText(i18n.t("dialogs.favoriteDeleteDialog.content", { name: alias }))
             open()
         }
 

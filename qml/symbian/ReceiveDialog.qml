@@ -4,6 +4,7 @@
 import QtQuick 1.1
 import com.nokia.symbian 1.1
 import "../common"
+import "../common/utils.js" as Utils
 
 // An incoming transfer (receiver): the offer with Decline / Accept, then the
 // progress and the result. main.qml opens it when an offer arrives (receiver.state
@@ -35,13 +36,6 @@ Dialog {
     property int offerActions: showsMessage && receiver.messageIsLink ? 3 : 2
     property real offerActionWidth: Math.floor((platformContentMaximumWidth - 2 * platformStyle.paddingLarge
                                                 - (offerActions - 1) * platformStyle.paddingSmall) / offerActions)
-
-    // 75 -> "1:15"
-    function formatTime(s) {
-        var m = Math.floor(s / 60)
-        var r = s % 60
-        return m + ":" + (r < 10 ? "0" : "") + r
-    }
 
     function offerText() {
         if (receiver.isMessage)
@@ -117,7 +111,7 @@ Dialog {
                 if (root.recvState == "receiving")
                     return i18n.t("progressPage.titleReceiving")
                             + (receiver.remainingSeconds < 0 ? ""
-                               : " (" + root.formatTime(receiver.remainingSeconds) + ")")
+                               : " (" + Utils.formatTime(receiver.remainingSeconds) + ")")
                 if (root.recvState == "finished") return i18n.t("general.finished")
                 if (root.recvState == "finishedWithErrors") return i18n.t("progressPage.total.title.finishedError")
                 if (root.recvState == "cancelled")
@@ -144,6 +138,7 @@ Dialog {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             font.pixelSize: Math.round(platformStyle.fontSizeLarge * 1.3)
+            textFormat: Text.PlainText
             text: receiver.peerAlias
         }
 
@@ -161,6 +156,7 @@ Dialog {
                 anchors.centerIn: parent
                 font { family: platformStyle.fontFamilyRegular; pixelSize: platformStyle.fontSizeSmall }
                 color: root.mutedColor
+                textFormat: Text.PlainText
                 text: receiver.peerDeviceModel
             }
         }
@@ -196,6 +192,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     font { family: platformStyle.fontFamilyRegular; pixelSize: platformStyle.fontSizeMedium }
                     color: root.textColor
+                    textFormat: Text.PlainText
                     text: receiver.message
                 }
             }
@@ -258,6 +255,7 @@ Dialog {
             anchors { left: parent.left; right: parent.right; margins: platformStyle.paddingLarge }
             visible: root.recvState == "receiving"
             wrapMode: Text.WrapAnywhere
+            textFormat: Text.PlainText
             text: i18n.rev + (receiver.fileName != "" ? receiver.fileName
                                   : i18n.t("symbisend.receive.waitingFor", { name: receiver.peerAlias }))
                   + (receiver.fileCount > 1
@@ -295,6 +293,7 @@ Dialog {
                      || (root.recvState == "cancelled" && !receiver.isMessage)
                      || root.recvState == "finishedWithErrors"
             wrapMode: Text.Wrap
+            textFormat: Text.PlainText
             text: {
                 if (root.recvState == "finished")
                     return root.savedText()

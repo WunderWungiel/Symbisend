@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // LocalSend's "Enter address": the IP of a device that wasn't found, either
 // whole or, like the official app, as a hashtag: the last number of the IP,
@@ -19,32 +20,11 @@ InputSheet {
     // Like the official app, whatever the netmask.
     property string ipPrefix: network.localAddress.split(".").length == 4
                               ? network.localAddress.split(".").slice(0, 3).join(".") : ""
-    property string address: parse(field.text, hashtag, ipPrefix)
+    property string address: Utils.parseAddress(field.text, hashtag, ipPrefix)
 
     function openEmpty() {
         field.text = ""
         open()
-    }
-
-    function validNumber(text) {
-        return /^[0-9]{1,3}$/.test(text) && parseInt(text, 10) <= 255
-    }
-
-    // The address typed in, "" if it isn't one.
-    function parse(text, isHashtag, prefix) {
-        text = text.replace(/^\s+|\s+$/g, "")
-        if (isHashtag) {
-            var number = text.replace(/^#\s*/, "")
-            return prefix != "" && validNumber(number) ? prefix + "." + parseInt(number, 10) : ""
-        }
-        var parts = text.split(".")
-        if (parts.length != 4)
-            return ""
-        for (var i = 0; i < 4; ++i) {
-            if (!validNumber(parts[i]))
-                return ""
-        }
-        return text
     }
 
     titleText: i18n.t("dialogs.addressInput.title") + i18n.rev

@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common/utils.js" as Utils
 
 // LocalSend's "Enter address": the IP of a device that wasn't found, either
 // whole or, like the official app, as a hashtag: the last number of the IP,
@@ -27,29 +28,6 @@ CommonDialog {
     platformInverted: settings.theme == "light"
     titleText: i18n.t("dialogs.addressInput.title") + i18n.rev
     buttonTexts: [i18n.t("general.cancel") + i18n.rev, i18n.t("general.confirm") + i18n.rev]
-
-    function validNumber(text) {
-        return /^[0-9]{1,3}$/.test(text) && parseInt(text, 10) <= 255
-    }
-
-    // The address typed in, "" if it isn't one.
-    function address(text) {
-        if (!hashtag)
-            return validIp(text) ? text : ""
-        var number = text.replace(/^#\s*/, "")
-        return ipPrefix != "" && validNumber(number) ? ipPrefix + "." + parseInt(number, 10) : ""
-    }
-
-    function validIp(text) {
-        var parts = text.split(".")
-        if (parts.length != 4)
-            return false
-        for (var i = 0; i < 4; ++i) {
-            if (!validNumber(parts[i]))
-                return false
-        }
-        return true
-    }
 
     // The dialog closes on every button; after a mistake it opens again with
     // what was typed, and the next dialog must not open while this one closes.
@@ -138,7 +116,7 @@ CommonDialog {
         ipField.closeSoftwareInputPanel()
         if (index != 1)
             return
-        enteredIp = address(ipField.text.replace(/^\s+|\s+$/g, ""))
+        enteredIp = Utils.parseAddress(ipField.text, hashtag, ipPrefix)
         if (enteredIp == "")
             picker.showInfo(i18n.t("symbisend.general.invalidIp"))
         afterClose.start()

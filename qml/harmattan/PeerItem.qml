@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // One discovered device on the Send page: its type's icon, the name with
 // protocol and system badges below it, and an info button.
@@ -19,20 +20,13 @@ RowItem {
 
     height: Math.max(88, texts.height + 24)
 
-    // LocalSend treats a missing/unknown device type as a desktop.
-    function iconName(type) {
-        if (type == "mobile" || type == "web" || type == "headless" || type == "server")
-            return type
-        return "desktop"
-    }
-
     Image {
         id: typeIcon
         anchors { left: parent.left; leftMargin: ui.paddingLarge; verticalCenter: parent.verticalCenter }
         width: ui.iconMedium
         height: ui.iconMedium
         sourceSize { width: ui.iconMedium; height: ui.iconMedium }
-        source: ui.icon("device-" + root.iconName(root.deviceType))
+        source: ui.icon("device-" + Utils.deviceIconName(root.deviceType))
     }
 
     Column {
@@ -54,6 +48,7 @@ RowItem {
                 visible: false
                 wrapMode: Text.NoWrap
                 font: nameText.font
+                textFormat: Text.PlainText
                 text: root.name
             }
             Label {
@@ -64,6 +59,7 @@ RowItem {
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
                 font.bold: true
+                textFormat: Text.PlainText
                 text: root.name
             }
             Image {
@@ -99,6 +95,7 @@ RowItem {
                         wrapMode: Text.NoWrap
                         font.pixelSize: 18
                         color: ui.mutedColor
+                        textFormat: Text.PlainText
                         text: modelData
                     }
                 }

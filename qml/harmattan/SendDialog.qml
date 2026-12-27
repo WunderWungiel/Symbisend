@@ -4,6 +4,7 @@
 import QtQuick 1.1
 import com.nokia.meego 1.0
 import "../common"
+import "../common/utils.js" as Utils
 
 // Progress of a transfer started with sender.send() or sendToAddress():
 // connecting, waiting for the receiver, total progress with the time left in
@@ -38,13 +39,6 @@ Item {
             pinSheet.close()
     }
 
-    // 75 -> "1:15"
-    function formatTime(s) {
-        var m = Math.floor(s / 60)
-        var r = s % 60
-        return m + ":" + (r < 10 ? "0" : "") + r
-    }
-
     onSendStateChanged: {
         finishTimer.stop()
         update()
@@ -73,6 +67,7 @@ Item {
         Label {
             width: parent.width
             color: sender.errorText != "" ? ui.warningColor : ui.mutedColor
+            textFormat: Text.PlainText
             text: sender.errorText != "" ? sender.errorText
                                          : i18n.t("symbisend.send.asksForPin", { name: sender.peerAlias }) + i18n.rev
         }
@@ -97,7 +92,7 @@ Item {
             if (s == "sending")
                 return sender.remainingSeconds < 0 ? i18n.t("symbisend.send.totalProgress")
                                                    : i18n.t("progressPage.total.title.sending",
-                                                            { time: root.formatTime(sender.remainingSeconds) })
+                                                            { time: Utils.formatTime(sender.remainingSeconds) })
             if (s == "finished") return i18n.t("general.finished")
             if (s == "finishedWithErrors") return i18n.t("progressPage.total.title.finishedError")
             if (s == "declined") return i18n.t("web.rejected")

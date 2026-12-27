@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // History of received files and messages (the `history` model), like
 // LocalSend's history page. Tapping a file opens it in the phone's app for it,
@@ -188,7 +189,7 @@ Page {
         property string fileName: ""
         function openFor(name) { fileName = name; open() }
         titleText: i18n.t("dialogs.cannotOpenFile.title") + i18n.rev
-        message: i18n.t("dialogs.cannotOpenFile.content", { file: fileName }) + i18n.rev
+        message: Utils.autoText(i18n.t("dialogs.cannotOpenFile.content", { file: fileName })) + i18n.rev
         acceptButtonText: i18n.t("general.close") + i18n.rev
     }
 

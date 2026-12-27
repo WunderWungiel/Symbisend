@@ -21,6 +21,8 @@ Rectangle {
 
     Label {
         id: label
+        // Device and folder names come from other devices.
+        textFormat: Text.PlainText
         anchors {
             left: parent.left; leftMargin: ui.paddingLarge
             right: controlRow.left; rightMargin: ui.paddingMedium

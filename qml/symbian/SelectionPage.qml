@@ -157,6 +157,7 @@ Page {
                     platformInverted: page.platformInverted
                     width: parent.width
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     // Text messages: their first line. Folder contents show
                     // their path inside the folder.
                     text: row.isText ? model.text.split("\n")[0] : model.relativePath

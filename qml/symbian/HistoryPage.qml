@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common/utils.js" as Utils
 
 // History of received files and messages (the `history` model), opened with
 // the History button on the Home tab. Like LocalSend's history page: Open
@@ -165,6 +166,7 @@ Page {
                     platformInverted: page.platformInverted
                     width: parent.width
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     // Text messages: their first line, shortened (made in C++,
                     // so long messages aren't split or laid out here).
                     text: model.preview
@@ -175,6 +177,7 @@ Page {
                     elide: Text.ElideRight
                     font.pixelSize: platformStyle.fontSizeSmall
                     color: page.mutedColor
+                    textFormat: Text.PlainText
                     text: model.timeText + " - " + model.sizeText + " - " + model.senderAlias
                 }
             }
@@ -274,7 +277,7 @@ Page {
         property string fileName: ""
         function openFor(name) { fileName = name; open() }
         titleText: i18n.t("dialogs.cannotOpenFile.title") + i18n.rev
-        message: i18n.t("dialogs.cannotOpenFile.content", { file: fileName }) + i18n.rev
+        message: Utils.autoText(i18n.t("dialogs.cannotOpenFile.content", { file: fileName })) + i18n.rev
         acceptButtonText: i18n.t("general.close") + i18n.rev
     }
 

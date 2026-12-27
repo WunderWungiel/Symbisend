@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common/utils.js" as Utils
 
 // Settings tab. Most settings are only stored for now (see docs/qml-api.md).
 Page {
@@ -25,14 +26,6 @@ Page {
         i18n.t("symbisend.deviceTypes.headless") + i18n.rev,
         i18n.t("symbisend.deviceTypes.server") + i18n.rev]
 
-    function nameOf(values, names, value) {
-        for (var i = 0; i < values.length; ++i) {
-            if (values[i] == value)
-                return names[i]
-        }
-        return value
-    }
-
     Flickable {
         id: flick
         anchors.fill: parent
@@ -49,7 +42,7 @@ Page {
 
             SettingsItem {
                 title: i18n.t("settingsTab.general.brightness") + i18n.rev
-                subTitle: page.nameOf(page.themeValues, page.themeNames, settings.theme)
+                subTitle: Utils.nameOf(page.themeValues, page.themeNames, settings.theme)
                 onClicked: themeDialog.open()
             }
             SettingsItem {
@@ -176,7 +169,7 @@ Page {
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.deviceType") + i18n.rev
-                subTitle: page.nameOf(page.deviceTypeValues, page.deviceTypeNames, myDevice.deviceType)
+                subTitle: Utils.nameOf(page.deviceTypeValues, page.deviceTypeNames, myDevice.deviceType)
                 onClicked: deviceTypeDialog.open()
             }
             SettingsItem {

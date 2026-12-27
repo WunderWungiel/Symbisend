@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common/utils.js" as Utils
 
 // Details of one discovered device, opened with the Info button on the Send
 // page. Modelled on LocalSend's DeviceDetailsPage: Favourite / Verify buttons,
@@ -171,6 +172,7 @@ Page {
                             Label {
                                 width: parent.width - logTime.width - parent.spacing
                                 font.pixelSize: ui.fontSmall
+                                textFormat: Text.PlainText
                                 text: modelData.text
                             }
                         }
@@ -189,8 +191,8 @@ Page {
     QueryDialog {
         id: removeFavouriteDialog
         titleText: i18n.t("dialogs.favoriteDeleteDialog.title") + i18n.rev
-        message: i18n.t("dialogs.favoriteDeleteDialog.content",
-                        { name: page.device.alias || i18n.t("sendTab.thisDevice") }) + i18n.rev
+        message: Utils.autoText(i18n.t("dialogs.favoriteDeleteDialog.content",
+                                       { name: page.device.alias || i18n.t("sendTab.thisDevice") })) + i18n.rev
         acceptButtonText: i18n.t("general.delete") + i18n.rev
         rejectButtonText: i18n.t("general.cancel") + i18n.rev
         onAccepted: favorites.remove(page.fingerprint)

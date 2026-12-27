@@ -74,6 +74,7 @@ Page {
             }
             // Deep paths: the end (the current folder) is what matters.
             elide: fileBrowser.atRoot ? Text.ElideRight : Text.ElideLeft
+            textFormat: Text.PlainText
             text: fileBrowser.atRoot ? i18n.t("symbisend.picker.selectFiles") + i18n.rev
                                      : fileBrowser.folderText
             font.pixelSize: 26
@@ -171,6 +172,7 @@ Page {
                     platformInverted: row.platformInverted
                     onPlatformInvertedChanged: color = row.textColor(false)
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: model.name
                 }
                 ListItemText {

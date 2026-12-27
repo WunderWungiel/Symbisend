@@ -202,6 +202,7 @@ Page {
                     platformInverted: page.platformInverted
                     width: parent.width
                     elide: Text.ElideMiddle
+                    textFormat: Text.PlainText
                     text: name
                 }
                 Label {

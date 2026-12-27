@@ -4,6 +4,7 @@
 import QtQuick 1.1
 import com.nokia.meego 1.0
 import "../common"
+import "../common/utils.js" as Utils
 
 // An incoming transfer (receiver): the offer with Decline / Accept, then the
 // progress and the result. main.qml opens it when an offer arrives
@@ -23,13 +24,6 @@ BaseDialog {
                                 && (recvState == "request" || recvState == "finished"
                                     || recvState == "cancelled")
     property bool showsOffer: recvState == "request" || showsMessage
-
-    // 75 -> "1:15"
-    function formatTime(s) {
-        var m = Math.floor(s / 60)
-        var r = s % 60
-        return m + ":" + (r < 10 ? "0" : "") + r
-    }
 
     function offerText() {
         if (receiver.isMessage)
@@ -60,7 +54,7 @@ BaseDialog {
         if (recvState == "receiving")
             return i18n.t("progressPage.titleReceiving")
                     + (receiver.remainingSeconds < 0 ? ""
-                       : " (" + formatTime(receiver.remainingSeconds) + ")")
+                       : " (" + Utils.formatTime(receiver.remainingSeconds) + ")")
         if (recvState == "finished") return i18n.t("general.finished")
         if (recvState == "finishedWithErrors") return i18n.t("progressPage.total.title.finishedError")
         if (recvState == "cancelled")
