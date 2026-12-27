@@ -69,7 +69,7 @@ Page {
     // After sender.send(), sendToAddress() or sendToFavorite().
     function showSendResult(started) {
         if (started)
-            sendDialog.open()
+            sendDialog.get().open()
         else if (sender.errorText != "")
             picker.showInfo(sender.errorText)
     }
@@ -104,7 +104,7 @@ Page {
         IconButton {
             onDark: true
             icon: "ads-click"
-            onClicked: if (page.checkSelection()) addressSheet.openEmpty()
+            onClicked: if (page.checkSelection()) addressSheet.get().openEmpty()
         }
         IconButton {
             onDark: true
@@ -224,10 +224,12 @@ Page {
 
     ScrollDecorator { flickableItem: list }
 
-    SendDialog { id: sendDialog }
+    LazyItem { id: sendDialog; component: SendDialog {} }
 
-    AddressSheet {
+    LazyItem {
         id: addressSheet
-        onAddressEntered: page.showSendResult(sender.sendToAddress(ip))
+        component: AddressSheet {
+            onAddressEntered: page.showSendResult(sender.sendToAddress(ip))
+        }
     }
 }

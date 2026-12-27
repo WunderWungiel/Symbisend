@@ -30,7 +30,7 @@ PageStackWindow {
     }
 
     function showReceiveDialog() {
-        receiveDialog.show()
+        receiveDialog.get().show()
     }
 
     initialPage: Page {
@@ -40,8 +40,16 @@ PageStackWindow {
             ButtonRow {
                 platformStyle: TabButtonStyle {}
                 TabButton { tab: receiveTab; iconSource: ui.themeIcon("toolbar-home") }
-                TabButton { tab: sendTab; iconSource: ui.themeIcon("toolbar-share") }
-                TabButton { tab: settingsTab; iconSource: ui.themeIcon("toolbar-settings") }
+                TabButton {
+                    tab: sendTab.item
+                    iconSource: ui.themeIcon("toolbar-share")
+                    onClicked: tabGroup.currentTab = sendTab.get()
+                }
+                TabButton {
+                    tab: settingsTab.item
+                    iconSource: ui.themeIcon("toolbar-settings")
+                    onClicked: tabGroup.currentTab = settingsTab.get()
+                }
             }
         }
 
@@ -54,42 +62,85 @@ PageStackWindow {
                 onLinkRequested: window.pageStack.push(Qt.resolvedUrl("ReceiveLinkPage.qml"))
                 onHistoryRequested: window.pageStack.push(Qt.resolvedUrl("HistoryPage.qml"))
             }
-            SendPage {
-                id: sendTab
-                currentTab: tabGroup.currentTab === sendTab
-                onDeviceInfoRequested: window.pageStack.push(Qt.resolvedUrl("DeviceDetailsPage.qml"),
-                                                             { fingerprint: fingerprint })
-                onEditSelectionRequested: window.pageStack.push(Qt.resolvedUrl("SelectionPage.qml"))
-                onFileBrowserRequested: window.pageStack.push(Qt.resolvedUrl("FileBrowserPage.qml"))
-                onGalleryRequested: window.pageStack.push(Qt.resolvedUrl("GalleryPage.qml"))
-                onTextRequested: window.pageStack.push(Qt.resolvedUrl("SendTextPage.qml"))
-                onFolderRequested: window.pickFolder("", function(path) { selection.addFolder(path) })
-                onFavoritesRequested: {
-                    var favourites = window.pageStack.push(Qt.resolvedUrl("FavoritesPage.qml"))
-                    favourites.sendRequested.connect(sendTab.sendToFavorite)
-                }
+        }
+
+        // The other tabs come right after startup, or when first tapped.
+        LazyItem {
+            id: sendTab
+            container: tabGroup
+            source: Qt.resolvedUrl("SendPage.qml")
+        }
+        Binding {
+            target: sendTab.item
+            property: "currentTab"
+            value: tabGroup.currentTab === sendTab.item
+        }
+        Connections {
+            target: sendTab.item
+            onDeviceInfoRequested: window.pageStack.push(Qt.resolvedUrl("DeviceDetailsPage.qml"),
+                                                         { fingerprint: fingerprint })
+            onEditSelectionRequested: window.pageStack.push(Qt.resolvedUrl("SelectionPage.qml"))
+            onFileBrowserRequested: window.pageStack.push(Qt.resolvedUrl("FileBrowserPage.qml"))
+            onGalleryRequested: window.pageStack.push(Qt.resolvedUrl("GalleryPage.qml"))
+            onTextRequested: window.pageStack.push(Qt.resolvedUrl("SendTextPage.qml"))
+            onFolderRequested: window.pickFolder("", function(path) { selection.addFolder(path) })
+            onFavoritesRequested: {
+                var favourites = window.pageStack.push(Qt.resolvedUrl("FavoritesPage.qml"))
+                favourites.sendRequested.connect(sendTab.item.sendToFavorite)
             }
-            SettingsPage {
-                id: settingsTab
-                onAboutRequested: window.pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-                onLogRequested: window.pageStack.push(Qt.resolvedUrl("LogPage.qml"))
-            }
+        }
+
+        LazyItem {
+            id: settingsTab
+            container: tabGroup
+            source: Qt.resolvedUrl("SettingsPage.qml")
+        }
+        Connections {
+            target: settingsTab.item
+            onAboutRequested: window.pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+            onLogRequested: window.pageStack.push(Qt.resolvedUrl("LogPage.qml"))
+        }
+    }
+
+    // Creates what is likely needed soon, one at a time, once the first page
+    // is on the screen.
+    Timer {
+        property int next: 0
+        interval: 700
+        repeat: true
+        running: true
+        onTriggered: {
+            var items = [sendTab, receiveDialog, settingsTab]
+            items[next].get()
+            next += 1
+            if (next == items.length)
+                stop()
         }
     }
 
     // Incoming transfers, wherever the user is in the app.
-    ReceiveDialog {
+    LazyItem {
         id: receiveDialog
-        onVerifyRequested: verifyDialog.openFor(fingerprint)
+        source: Qt.resolvedUrl("ReceiveDialog.qml")
+    }
+    Connections {
+        target: receiveDialog.item
+        onVerifyRequested: verifyDialog.get().openFor(fingerprint)
         onOptionsRequested: {
             var options = window.pageStack.push(Qt.resolvedUrl("ReceiveOptionsPage.qml"))
             options.finished.connect(window.showReceiveDialog)
         }
     }
 
-    VerifyDialog { id: verifyDialog }
+    LazyItem {
+        id: verifyDialog
+        source: Qt.resolvedUrl("VerifyDialog.qml")
+    }
 
-    OpenFileDialog { id: openFileDialog }
+    LazyItem {
+        id: openFileDialog
+        source: Qt.resolvedUrl("OpenFileDialog.qml")
+    }
 
     Connections {
         target: receiver
@@ -99,9 +150,9 @@ PageStackWindow {
         onStateChanged: {
             if (receiver.state == "request" || receiver.state == "receiving"
                     || receiver.state == "failed" || receiver.state == "finishedWithErrors")
-                receiveDialog.show()
+                receiveDialog.get().show()
             else if (receiver.quickSaved)
-                openFileDialog.openFor(receiver.lastFilePath)
+                openFileDialog.get().openFor(receiver.lastFilePath)
         }
     }
 

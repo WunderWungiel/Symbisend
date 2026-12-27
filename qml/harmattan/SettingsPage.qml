@@ -47,12 +47,12 @@ Page {
             SettingsItem {
                 title: i18n.t("settingsTab.general.brightness") + i18n.rev
                 subTitle: Utils.nameOf(page.themeValues, page.themeNames, settings.theme)
-                onClicked: themeDialog.openAt(Utils.indexOf(page.themeValues, settings.theme))
+                onClicked: themeDialog.get().openAt(Utils.indexOf(page.themeValues, settings.theme))
             }
             SettingsItem {
                 title: i18n.t("settingsTab.general.language") + i18n.rev
                 subTitle: i18n.languageName(settings.language) + i18n.rev
-                onClicked: languageDialog.openAt(Utils.indexOf(i18n.languageCodes, settings.language))
+                onClicked: languageDialog.get().openAt(Utils.indexOf(i18n.languageCodes, settings.language))
             }
 
             // ------------------------------------------------ Receive
@@ -64,7 +64,7 @@ Page {
                 onToggled: {
                     settings.quickSave = value
                     if (value)
-                        quickSaveDialog.open()
+                        quickSaveDialog.get().open()
                 }
             }
             SettingsSwitch {
@@ -73,7 +73,7 @@ Page {
                 onToggled: {
                     settings.quickSaveFromFavorites = value
                     if (value)
-                        quickSaveFavouritesDialog.open()
+                        quickSaveFavouritesDialog.get().open()
                 }
             }
             // Turning it on asks for the PIN first (stays off on Cancel);
@@ -83,10 +83,10 @@ Page {
                 subTitle: settings.requirePin ? i18n.t("symbisend.settings.changePin") + i18n.rev : ""
                 checked: settings.requirePin
                 rowToggles: false
-                onClicked: pinSheet.openWith(settings.requirePin ? settings.pin : "")
+                onClicked: pinSheet.get().openWith(settings.requirePin ? settings.pin : "")
                 onToggled: {
                     if (value)
-                        pinSheet.openWith("")
+                        pinSheet.get().openWith("")
                     else
                         settings.requirePin = false // also clears the PIN
                 }
@@ -94,7 +94,7 @@ Page {
             SettingsItem {
                 title: i18n.t("settingsTab.receive.destination") + i18n.rev
                 subTitle: settings.downloadFolder
-                onClicked: folderMenu.open()
+                onClicked: folderMenu.get().open()
             }
             SettingsSwitch {
                 title: i18n.t("settingsTab.receive.saveToGallery") + i18n.rev
@@ -158,7 +158,7 @@ Page {
             SettingsItem {
                 title: i18n.t("settingsTab.network.alias") + i18n.rev
                 subTitle: myDevice.alias
-                onClicked: nameSheet.openWith(myDevice.alias)
+                onClicked: nameSheet.get().openWith(myDevice.alias)
 
                 // Dice: a new random alias, like the official app.
                 IconButton {
@@ -170,25 +170,25 @@ Page {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.deviceType") + i18n.rev
                 subTitle: Utils.nameOf(page.deviceTypeValues, page.deviceTypeNames, myDevice.deviceType)
-                onClicked: deviceTypeDialog.openAt(Utils.indexOf(page.deviceTypeValues, myDevice.deviceType))
+                onClicked: deviceTypeDialog.get().openAt(Utils.indexOf(page.deviceTypeValues, myDevice.deviceType))
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.deviceModel") + i18n.rev
                 subTitle: myDevice.deviceModel
-                onClicked: deviceModelSheet.openWith(myDevice.deviceModel)
+                onClicked: deviceModelSheet.get().openWith(myDevice.deviceModel)
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.port") + i18n.rev
                 subTitle: String(settings.port)
-                onClicked: portSheet.openWith(settings.port)
+                onClicked: portSheet.get().openWith(settings.port)
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.discoveryTimeout") + i18n.rev
                 subTitle: settings.discoveryTimeout + " ms"
-                onClicked: discoveryTimeoutSheet.openWith(settings.discoveryTimeout)
+                onClicked: discoveryTimeoutSheet.get().openWith(settings.discoveryTimeout)
             }
             // Applied at once: a running server restarts as https / http.
             SettingsSwitch {
@@ -198,14 +198,14 @@ Page {
                 onToggled: {
                     settings.encryption = value
                     if (!value)
-                        encryptionOffDialog.open()
+                        encryptionOffDialog.get().open()
                 }
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.multicastGroup") + i18n.rev
                 subTitle: settings.multicastGroup
-                onClicked: multicastSheet.openWith(settings.multicastGroup)
+                onClicked: multicastSheet.get().openWith(settings.multicastGroup)
             }
             SettingsNote {
                 visible: settings.port != settings.defaultPort
@@ -236,7 +236,7 @@ Page {
             }
             SettingsItem {
                 title: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
-                onClicked: restoreDialog.open()
+                onClicked: restoreDialog.get().open()
             }
             SettingsSwitch {
                 title: i18n.t("settingsTab.advancedSettings") + i18n.rev
@@ -250,109 +250,137 @@ Page {
 
     // ---------------------------------------------------- dialogs
 
-    ChoiceDialog {
+    LazyItem {
         id: themeDialog
-        titleText: i18n.t("settingsTab.general.brightness") + i18n.rev
-        names: page.themeNames
-        onChosen: settings.theme = page.themeValues[index]
+        component: ChoiceDialog {
+            titleText: i18n.t("settingsTab.general.brightness") + i18n.rev
+            names: page.themeNames
+            onChosen: settings.theme = page.themeValues[index]
+        }
     }
-    ChoiceDialog {
+    LazyItem {
         id: languageDialog
-        titleText: i18n.t("settingsTab.general.language") + i18n.rev
-        names: i18n.languageNames
-        onChosen: settings.language = i18n.languageCodes[index]
+        component: ChoiceDialog {
+            titleText: i18n.t("settingsTab.general.language") + i18n.rev
+            names: i18n.languageNames
+            onChosen: settings.language = i18n.languageCodes[index]
+        }
     }
-    ChoiceDialog {
+    LazyItem {
         id: deviceTypeDialog
-        titleText: i18n.t("settingsTab.network.deviceType") + i18n.rev
-        names: page.deviceTypeNames
-        onChosen: myDevice.deviceType = page.deviceTypeValues[index]
+        component: ChoiceDialog {
+            titleText: i18n.t("settingsTab.network.deviceType") + i18n.rev
+            names: page.deviceTypeNames
+            onChosen: myDevice.deviceType = page.deviceTypeValues[index]
+        }
     }
 
-    ValueSheet {
+    LazyItem {
         id: nameSheet
-        titleText: i18n.t("settingsTab.network.alias") + i18n.rev
-        onEntered: myDevice.alias = value
+        component: ValueSheet {
+            titleText: i18n.t("settingsTab.network.alias") + i18n.rev
+            onEntered: myDevice.alias = value
+        }
     }
-    ValueSheet {
+    LazyItem {
         id: deviceModelSheet
-        titleText: i18n.t("settingsTab.network.deviceModel") + i18n.rev
-        onEntered: myDevice.deviceModel = value
+        component: ValueSheet {
+            titleText: i18n.t("settingsTab.network.deviceModel") + i18n.rev
+            onEntered: myDevice.deviceModel = value
+        }
     }
-    ValueSheet {
+    LazyItem {
         id: portSheet
-        titleText: i18n.t("settingsTab.network.port") + i18n.rev
-        digitsOnly: true
-        onEntered: settings.port = parseInt(value, 10) // ignored if invalid
+        component: ValueSheet {
+            titleText: i18n.t("settingsTab.network.port") + i18n.rev
+            digitsOnly: true
+            onEntered: settings.port = parseInt(value, 10) // ignored if invalid
+        }
     }
-    ValueSheet {
+    LazyItem {
         id: multicastSheet
-        titleText: i18n.t("settingsTab.network.multicastGroup") + i18n.rev
-        onEntered: settings.multicastGroup = value // ignored if invalid
+        component: ValueSheet {
+            titleText: i18n.t("settingsTab.network.multicastGroup") + i18n.rev
+            onEntered: settings.multicastGroup = value // ignored if invalid
+        }
     }
-    ValueSheet {
+    LazyItem {
         id: discoveryTimeoutSheet
-        titleText: i18n.t("settingsTab.network.discoveryTimeout") + " (ms)" + i18n.rev
-        digitsOnly: true
-        onEntered: settings.discoveryTimeout = parseInt(value, 10) // ignored if invalid
+        component: ValueSheet {
+            titleText: i18n.t("settingsTab.network.discoveryTimeout") + " (ms)" + i18n.rev
+            digitsOnly: true
+            onEntered: settings.discoveryTimeout = parseInt(value, 10) // ignored if invalid
+        }
     }
-    ValueSheet {
+    LazyItem {
         id: pinSheet
-        titleText: i18n.t("dialogs.pin.title") + i18n.rev
-        placeholderText: i18n.t("web.enterPin") + i18n.rev
-        onEntered: {
-            settings.pin = value
-            settings.requirePin = true
+        component: ValueSheet {
+            titleText: i18n.t("dialogs.pin.title") + i18n.rev
+            placeholderText: i18n.t("web.enterPin") + i18n.rev
+            onEntered: {
+                settings.pin = value
+                settings.requirePin = true
+            }
         }
     }
 
-    ContextMenu {
+    LazyItem {
         id: folderMenu
-        MenuLayout {
-            MenuItem {
-                text: i18n.t("symbisend.settings.chooseFolder") + i18n.rev
-                onClicked: window.pickFolder(settings.downloadFolder,
-                                             function(path) { settings.useDownloadFolder(path) })
-            }
-            MenuItem {
-                text: i18n.t("symbisend.settings.useDefaultFolder") + i18n.rev
-                enabled: !settings.downloadFolderIsDefault
-                onClicked: settings.resetDownloadFolder()
+        component: ContextMenu {
+            MenuLayout {
+                MenuItem {
+                    text: i18n.t("symbisend.settings.chooseFolder") + i18n.rev
+                    onClicked: window.pickFolder(settings.downloadFolder,
+                                                 function(path) { settings.useDownloadFolder(path) })
+                }
+                MenuItem {
+                    text: i18n.t("symbisend.settings.useDefaultFolder") + i18n.rev
+                    enabled: !settings.downloadFolderIsDefault
+                    onClicked: settings.resetDownloadFolder()
+                }
             }
         }
     }
 
-    QueryDialog {
+    LazyItem {
         id: restoreDialog
-        titleText: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
-        message: i18n.t("symbisend.settings.restoreDefaultsContent") + i18n.rev
-        acceptButtonText: i18n.t("symbisend.settings.restore") + i18n.rev
-        rejectButtonText: i18n.t("general.cancel") + i18n.rev
-        onAccepted: {
-            settings.restoreDefaults()
-            myDevice.restoreDefaults()
+        component: QueryDialog {
+            titleText: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
+            message: i18n.t("symbisend.settings.restoreDefaultsContent") + i18n.rev
+            acceptButtonText: i18n.t("symbisend.settings.restore") + i18n.rev
+            rejectButtonText: i18n.t("general.cancel") + i18n.rev
+            onAccepted: {
+                settings.restoreDefaults()
+                myDevice.restoreDefaults()
+            }
         }
     }
 
     // The official app's notices after turning quick save on.
-    QueryDialog {
+    LazyItem {
         id: quickSaveDialog
-        titleText: i18n.t("dialogs.quickSaveNotice.title") + i18n.rev
-        message: i18n.t("dialogs.quickSaveNotice.content") + i18n.rev
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            titleText: i18n.t("dialogs.quickSaveNotice.title") + i18n.rev
+            message: i18n.t("dialogs.quickSaveNotice.content") + i18n.rev
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
-    QueryDialog {
+    LazyItem {
         id: quickSaveFavouritesDialog
-        titleText: i18n.t("dialogs.quickSaveFromFavoritesNotice.title") + i18n.rev
-        message: i18n.t("dialogs.quickSaveFromFavoritesNotice.content") + i18n.rev
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            titleText: i18n.t("dialogs.quickSaveFromFavoritesNotice.title") + i18n.rev
+            message: i18n.t("dialogs.quickSaveFromFavoritesNotice.content") + i18n.rev
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 
     // The official app's notice after turning encryption off.
-    QueryDialog {
+    LazyItem {
         id: encryptionOffDialog
-        titleText: i18n.t("dialogs.encryptionDisabledNotice.title") + i18n.rev
-        message: i18n.t("dialogs.encryptionDisabledNotice.content") + i18n.rev
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            titleText: i18n.t("dialogs.encryptionDisabledNotice.title") + i18n.rev
+            message: i18n.t("dialogs.encryptionDisabledNotice.content") + i18n.rev
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 }

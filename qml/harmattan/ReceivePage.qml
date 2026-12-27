@@ -89,19 +89,21 @@ Page {
         }
         IconButton {
             icon: "info"
-            onClicked: infoDialog.open()
+            onClicked: infoDialog.get().open()
         }
     }
 
     // Our own alias, address and port.
-    QueryDialog {
+    LazyItem {
         id: infoDialog
-        titleText: i18n.t("receiveHistoryPage.entryActions.info") + i18n.rev
-        message: i18n.rev + i18n.t("receiveTab.infoBox.alias") + " " + myDevice.alias
-                 + "\n" + i18n.t("receiveTab.infoBox.ip") + " "
-                 + (network.localAddress !== "" ? network.localAddress : "-")
-                 + "\n" + i18n.t("receiveTab.infoBox.port") + " " + myDevice.port
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            titleText: i18n.t("receiveHistoryPage.entryActions.info") + i18n.rev
+            message: i18n.rev + i18n.t("receiveTab.infoBox.alias") + " " + myDevice.alias
+                     + "\n" + i18n.t("receiveTab.infoBox.ip") + " "
+                     + (network.localAddress !== "" ? network.localAddress : "-")
+                     + "\n" + i18n.t("receiveTab.infoBox.port") + " " + myDevice.port
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 
     // "Receive via link": browsers upload to us (ReceiveLinkPage).

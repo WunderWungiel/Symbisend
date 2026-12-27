@@ -19,6 +19,7 @@
         <file>qml/harmattan/HistoryPage.qml</file>
         <file>qml/harmattan/IconButton.qml</file>
         <file>qml/harmattan/InputSheet.qml</file>
+        <file>qml/harmattan/LazyItem.qml</file>
         <file>qml/harmattan/LogPage.qml</file>
         <file>qml/harmattan/OpenFileDialog.qml</file>
         <file>qml/harmattan/PageHeader.qml</file>
