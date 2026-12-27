@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common"
 
 // Receive tab (home). Lives inside the TabGroup in main.qml; the toolbar
 // belongs to the main page, so this page has no `tools` of its own.
@@ -120,18 +121,20 @@ Page {
             right: parent.right; rightMargin: platformStyle.paddingMedium
         }
         iconSource: page.platformInverted ? "../common/images/info-inverted.svg" : "../common/images/info.svg"
-        onClicked: infoDialog.open()
+        onClicked: infoDialog.get().open()
     }
 
-    QueryDialog {
+    LazyItem {
         id: infoDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("receiveHistoryPage.entryActions.info") + i18n.rev
-        message: i18n.rev + i18n.t("receiveTab.infoBox.alias") + " " + myDevice.alias
-                 + "\n" + i18n.t("receiveTab.infoBox.ip") + " "
-                 + (network.localAddress !== "" ? network.localAddress : "-")
-                 + "\n" + i18n.t("receiveTab.infoBox.port") + " " + myDevice.port
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("receiveHistoryPage.entryActions.info") + i18n.rev
+            message: i18n.rev + i18n.t("receiveTab.infoBox.alias") + " " + myDevice.alias
+                     + "\n" + i18n.t("receiveTab.infoBox.ip") + " "
+                     + (network.localAddress !== "" ? network.localAddress : "-")
+                     + "\n" + i18n.t("receiveTab.infoBox.port") + " " + myDevice.port
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 
     // "Receive via link": browsers upload to us (ReceiveLinkPage).

@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common"
 import "../common/utils.js" as Utils
 
 // Settings tab. Lives inside the TabGroup in main.qml.

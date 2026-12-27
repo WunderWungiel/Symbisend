@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common"
 import "../common/utils.js" as Utils
 
 // Settings tab. Most settings are only stored for now (see docs/qml-api.md).
@@ -43,12 +44,12 @@ Page {
             SettingsItem {
                 title: i18n.t("settingsTab.general.brightness") + i18n.rev
                 subTitle: Utils.nameOf(page.themeValues, page.themeNames, settings.theme)
-                onClicked: themeDialog.open()
+                onClicked: themeDialog.get().open()
             }
             SettingsItem {
                 title: i18n.t("settingsTab.general.language") + i18n.rev
                 subTitle: i18n.languageName(settings.language) + i18n.rev
-                onClicked: languageDialog.open()
+                onClicked: languageDialog.get().open()
             }
 
             // ------------------------------------------------ Receive
@@ -60,7 +61,7 @@ Page {
                 onToggled: {
                     settings.quickSave = value
                     if (value)
-                        quickSaveDialog.open()
+                        quickSaveDialog.get().open()
                 }
             }
             SettingsSwitch {
@@ -69,7 +70,7 @@ Page {
                 onToggled: {
                     settings.quickSaveFromFavorites = value
                     if (value)
-                        quickSaveFavouritesDialog.open()
+                        quickSaveFavouritesDialog.get().open()
                 }
             }
             // Turning it on asks for the PIN first (stays off on Cancel or
@@ -79,10 +80,10 @@ Page {
                 subTitle: settings.requirePin ? i18n.t("symbisend.settings.changePin") + i18n.rev : ""
                 checked: settings.requirePin
                 rowToggles: false
-                onClicked: pinDialog.openWith(settings.requirePin ? settings.pin : "")
+                onClicked: pinDialog.get().openWith(settings.requirePin ? settings.pin : "")
                 onToggled: {
                     if (value)
-                        pinDialog.openWith("")
+                        pinDialog.get().openWith("")
                     else
                         settings.requirePin = false // also clears the PIN
                 }
@@ -90,7 +91,7 @@ Page {
             SettingsItem {
                 title: i18n.t("settingsTab.receive.destination") + i18n.rev
                 subTitle: settings.downloadFolder
-                onClicked: folderMenu.open()
+                onClicked: folderMenu.get().open()
             }
             SettingsSwitch {
                 title: i18n.t("settingsTab.receive.saveToGallery") + i18n.rev
@@ -156,7 +157,7 @@ Page {
             SettingsItem {
                 title: i18n.t("settingsTab.network.alias") + i18n.rev
                 subTitle: myDevice.alias
-                onClicked: nameDialog.openWith(myDevice.alias)
+                onClicked: nameDialog.get().openWith(myDevice.alias)
 
                 // Dice: a new random alias, like the official app.
                 ToolButton {
@@ -170,25 +171,25 @@ Page {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.deviceType") + i18n.rev
                 subTitle: Utils.nameOf(page.deviceTypeValues, page.deviceTypeNames, myDevice.deviceType)
-                onClicked: deviceTypeDialog.open()
+                onClicked: deviceTypeDialog.get().open()
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.deviceModel") + i18n.rev
                 subTitle: myDevice.deviceModel
-                onClicked: deviceModelDialog.openWith(myDevice.deviceModel)
+                onClicked: deviceModelDialog.get().openWith(myDevice.deviceModel)
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.port") + i18n.rev
                 subTitle: String(settings.port)
-                onClicked: portDialog.openWith(settings.port)
+                onClicked: portDialog.get().openWith(settings.port)
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.discoveryTimeout") + i18n.rev
                 subTitle: settings.discoveryTimeout + " ms"
-                onClicked: discoveryTimeoutDialog.openWith(settings.discoveryTimeout)
+                onClicked: discoveryTimeoutDialog.get().openWith(settings.discoveryTimeout)
             }
             // Applied at once: a running server restarts as https / http.
             SettingsSwitch {
@@ -198,14 +199,14 @@ Page {
                 onToggled: {
                     settings.encryption = value
                     if (!value)
-                        encryptionOffDialog.open()
+                        encryptionOffDialog.get().open()
                 }
             }
             SettingsItem {
                 visible: settings.advancedSettings
                 title: i18n.t("settingsTab.network.multicastGroup") + i18n.rev
                 subTitle: settings.multicastGroup
-                onClicked: multicastDialog.openWith(settings.multicastGroup)
+                onClicked: multicastDialog.get().openWith(settings.multicastGroup)
             }
             SettingsNote {
                 visible: settings.port != settings.defaultPort
@@ -235,7 +236,7 @@ Page {
             }
             SettingsItem {
                 title: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
-                onClicked: restoreDialog.open()
+                onClicked: restoreDialog.get().open()
             }
             SettingsSwitch {
                 title: i18n.t("settingsTab.advancedSettings") + i18n.rev
@@ -249,182 +250,212 @@ Page {
 
     // ---------------------------------------------------- dialogs
 
-    SelectionDialog {
+    LazyItem {
         id: themeDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("settingsTab.general.brightness") + i18n.rev
-        model: page.themeNames
-        onAccepted: settings.theme = page.themeValues[selectedIndex]
+        component: SelectionDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("settingsTab.general.brightness") + i18n.rev
+            model: page.themeNames
+            onAccepted: settings.theme = page.themeValues[selectedIndex]
+        }
     }
 
-    SelectionDialog {
+    LazyItem {
         id: languageDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("settingsTab.general.language") + i18n.rev
-        model: i18n.languageNames
-        onAccepted: settings.language = i18n.languageCodes[selectedIndex]
+        component: SelectionDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("settingsTab.general.language") + i18n.rev
+            model: i18n.languageNames
+            onAccepted: settings.language = i18n.languageCodes[selectedIndex]
+        }
     }
 
-    SelectionDialog {
+    LazyItem {
         id: deviceTypeDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("settingsTab.network.deviceType") + i18n.rev
-        model: page.deviceTypeNames
-        onAccepted: myDevice.deviceType = page.deviceTypeValues[selectedIndex]
+        component: SelectionDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("settingsTab.network.deviceType") + i18n.rev
+            model: page.deviceTypeNames
+            onAccepted: myDevice.deviceType = page.deviceTypeValues[selectedIndex]
+        }
     }
 
-    ValueDialog {
+    LazyItem {
         id: deviceModelDialog
-        titleText: i18n.t("settingsTab.network.deviceModel") + i18n.rev
-        onEntered: myDevice.deviceModel = value
+        component: ValueDialog {
+            titleText: i18n.t("settingsTab.network.deviceModel") + i18n.rev
+            onEntered: myDevice.deviceModel = value
+        }
     }
 
-    ValueDialog {
+    LazyItem {
         id: portDialog
-        titleText: i18n.t("settingsTab.network.port") + i18n.rev
-        digitsOnly: true
-        onEntered: settings.port = parseInt(value, 10) // ignored if invalid
+        component: ValueDialog {
+            titleText: i18n.t("settingsTab.network.port") + i18n.rev
+            digitsOnly: true
+            onEntered: settings.port = parseInt(value, 10) // ignored if invalid
+        }
     }
 
-    ValueDialog {
+    LazyItem {
         id: multicastDialog
-        titleText: i18n.t("settingsTab.network.multicastGroup") + i18n.rev
-        onEntered: settings.multicastGroup = value // ignored if invalid
+        component: ValueDialog {
+            titleText: i18n.t("settingsTab.network.multicastGroup") + i18n.rev
+            onEntered: settings.multicastGroup = value // ignored if invalid
+        }
     }
 
-    ValueDialog {
+    LazyItem {
         id: discoveryTimeoutDialog
-        titleText: i18n.t("settingsTab.network.discoveryTimeout") + " (ms)" + i18n.rev
-        digitsOnly: true
-        onEntered: settings.discoveryTimeout = parseInt(value, 10) // ignored if invalid
+        component: ValueDialog {
+            titleText: i18n.t("settingsTab.network.discoveryTimeout") + " (ms)" + i18n.rev
+            digitsOnly: true
+            onEntered: settings.discoveryTimeout = parseInt(value, 10) // ignored if invalid
+        }
     }
 
-    ContextMenu {
+    LazyItem {
         id: folderMenu
-        platformInverted: page.platformInverted
-        MenuLayout {
-            MenuItem {
-                platformInverted: page.platformInverted
-                text: i18n.t("symbisend.settings.chooseFolder") + i18n.rev
-                onClicked: settings.pickDownloadFolder()
-            }
-            MenuItem {
-                platformInverted: page.platformInverted
-                text: i18n.t("symbisend.settings.useDefaultFolder") + i18n.rev
-                enabled: !settings.downloadFolderIsDefault
-                onClicked: settings.resetDownloadFolder()
-            }
-        }
-    }
-
-    CommonDialog {
-        id: pinDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("dialogs.pin.title") + i18n.rev
-        buttonTexts: [i18n.t("general.confirm") + i18n.rev, i18n.t("general.cancel") + i18n.rev]
-
-        function openWith(pin) {
-            pinField.text = pin
-            open()
-        }
-
-        content: Item {
-            width: pinDialog.platformContentMaximumWidth
-            height: pinField.height + 2 * platformStyle.paddingLarge
-
-            // Any text, not only digits: the standard keyboard.
-            TextField {
-                id: pinField
-                platformInverted: page.platformInverted
-                anchors {
-                    left: parent.left; right: parent.right
-                    verticalCenter: parent.verticalCenter
-                    margins: platformStyle.paddingLarge
+        component: ContextMenu {
+            platformInverted: page.platformInverted
+            MenuLayout {
+                MenuItem {
+                    platformInverted: page.platformInverted
+                    text: i18n.t("symbisend.settings.chooseFolder") + i18n.rev
+                    onClicked: settings.pickDownloadFolder()
                 }
-                maximumLength: 64
-                placeholderText: i18n.t("web.enterPin") + i18n.rev
-                inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                MenuItem {
+                    platformInverted: page.platformInverted
+                    text: i18n.t("symbisend.settings.useDefaultFolder") + i18n.rev
+                    enabled: !settings.downloadFolderIsDefault
+                    onClicked: settings.resetDownloadFolder()
+                }
             }
-        }
-
-        onButtonClicked: {
-            if (index != 0 || pinField.text == "")
-                return // keeps the old state / PIN
-            settings.pin = pinField.text
-            settings.requirePin = true
         }
     }
 
-    QueryDialog {
+    LazyItem {
+        id: pinDialog
+        component: CommonDialog {
+            id: dialog
+            platformInverted: page.platformInverted
+            titleText: i18n.t("dialogs.pin.title") + i18n.rev
+            buttonTexts: [i18n.t("general.confirm") + i18n.rev, i18n.t("general.cancel") + i18n.rev]
+
+            function openWith(pin) {
+                pinField.text = pin
+                open()
+            }
+
+            content: Item {
+                width: dialog.platformContentMaximumWidth
+                height: pinField.height + 2 * platformStyle.paddingLarge
+
+                // Any text, not only digits: the standard keyboard.
+                TextField {
+                    id: pinField
+                    platformInverted: page.platformInverted
+                    anchors {
+                        left: parent.left; right: parent.right
+                        verticalCenter: parent.verticalCenter
+                        margins: platformStyle.paddingLarge
+                    }
+                    maximumLength: 64
+                    placeholderText: i18n.t("web.enterPin") + i18n.rev
+                    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                }
+            }
+
+            onButtonClicked: {
+                if (index != 0 || pinField.text == "")
+                    return // keeps the old state / PIN
+                settings.pin = pinField.text
+                settings.requirePin = true
+            }
+        }
+    }
+
+    LazyItem {
         id: restoreDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
-        message: i18n.t("symbisend.settings.restoreDefaultsContent") + i18n.rev
-        acceptButtonText: i18n.t("symbisend.settings.restore") + i18n.rev
-        rejectButtonText: i18n.t("general.cancel") + i18n.rev
-        onAccepted: {
-            settings.restoreDefaults()
-            myDevice.restoreDefaults()
+        component: QueryDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("symbisend.settings.restoreDefaults") + i18n.rev
+            message: i18n.t("symbisend.settings.restoreDefaultsContent") + i18n.rev
+            acceptButtonText: i18n.t("symbisend.settings.restore") + i18n.rev
+            rejectButtonText: i18n.t("general.cancel") + i18n.rev
+            onAccepted: {
+                settings.restoreDefaults()
+                myDevice.restoreDefaults()
+            }
         }
     }
 
     // The official app's notices after turning quick save on.
-    QueryDialog {
+    LazyItem {
         id: quickSaveDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("dialogs.quickSaveNotice.title") + i18n.rev
-        message: i18n.t("dialogs.quickSaveNotice.content") + i18n.rev
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("dialogs.quickSaveNotice.title") + i18n.rev
+            message: i18n.t("dialogs.quickSaveNotice.content") + i18n.rev
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 
-    QueryDialog {
+    LazyItem {
         id: quickSaveFavouritesDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("dialogs.quickSaveFromFavoritesNotice.title") + i18n.rev
-        message: i18n.t("dialogs.quickSaveFromFavoritesNotice.content") + i18n.rev
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("dialogs.quickSaveFromFavoritesNotice.title") + i18n.rev
+            message: i18n.t("dialogs.quickSaveFromFavoritesNotice.content") + i18n.rev
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 
     // The official app's notice after turning encryption off.
-    QueryDialog {
+    LazyItem {
         id: encryptionOffDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("dialogs.encryptionDisabledNotice.title") + i18n.rev
-        message: i18n.t("dialogs.encryptionDisabledNotice.content") + i18n.rev
-        acceptButtonText: i18n.t("general.close") + i18n.rev
+        component: QueryDialog {
+            platformInverted: page.platformInverted
+            titleText: i18n.t("dialogs.encryptionDisabledNotice.title") + i18n.rev
+            message: i18n.t("dialogs.encryptionDisabledNotice.content") + i18n.rev
+            acceptButtonText: i18n.t("general.close") + i18n.rev
+        }
     }
 
-    CommonDialog {
+    LazyItem {
         id: nameDialog
-        platformInverted: page.platformInverted
-        titleText: i18n.t("settingsTab.network.alias") + i18n.rev
-        buttonTexts: [i18n.t("general.confirm") + i18n.rev, i18n.t("general.cancel") + i18n.rev]
+        component: CommonDialog {
+            id: dialog
+            platformInverted: page.platformInverted
+            titleText: i18n.t("settingsTab.network.alias") + i18n.rev
+            buttonTexts: [i18n.t("general.confirm") + i18n.rev, i18n.t("general.cancel") + i18n.rev]
 
-        function openWith(name) {
-            nameField.text = name
-            open()
-        }
-
-        content: Item {
-            width: nameDialog.platformContentMaximumWidth
-            height: nameField.height + 2 * platformStyle.paddingLarge
-
-            TextField {
-                id: nameField
-                platformInverted: page.platformInverted
-                anchors {
-                    left: parent.left; right: parent.right
-                    verticalCenter: parent.verticalCenter
-                    margins: platformStyle.paddingLarge
-                }
-                maximumLength: 64
-                inputMethodHints: Qt.ImhNoPredictiveText
+            function openWith(name) {
+                nameField.text = name
+                open()
             }
-        }
 
-        onButtonClicked: {
-            if (index == 0)
-                myDevice.alias = nameField.text // ignored if empty
+            content: Item {
+                width: dialog.platformContentMaximumWidth
+                height: nameField.height + 2 * platformStyle.paddingLarge
+
+                TextField {
+                    id: nameField
+                    platformInverted: page.platformInverted
+                    anchors {
+                        left: parent.left; right: parent.right
+                        verticalCenter: parent.verticalCenter
+                        margins: platformStyle.paddingLarge
+                    }
+                    maximumLength: 64
+                    inputMethodHints: Qt.ImhNoPredictiveText
+                }
+            }
+
+            onButtonClicked: {
+                if (index == 0)
+                    myDevice.alias = nameField.text // ignored if empty
+            }
         }
     }
 }

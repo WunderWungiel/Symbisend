@@ -88,7 +88,10 @@ Dialog {
     onStatusChanged: if (status == DialogStatus.Closing || status == DialogStatus.Closed) finishTimer.stop()
 
     // Opens on top of this dialog.
-    VerifyDialog { id: verifyDialog }
+    LazyItem {
+        id: verifyDialog
+        source: Qt.resolvedUrl("VerifyDialog.qml")
+    }
 
     // Sized from the column explicitly, like SendDialog.
     height: privateTitleHeight + contentColumn.height + privateButtonsHeight
@@ -214,7 +217,7 @@ Dialog {
                                                     : "../common/images/verified-user.svg"
                 text: i18n.t("deviceDetailsPage.verify") + i18n.rev
                 enabled: receiver.peerHttps && receiver.peerFingerprint !== ""
-                onClicked: verifyDialog.openFor(receiver.peerFingerprint)
+                onClicked: verifyDialog.get().openFor(receiver.peerFingerprint)
             }
             ToolButton {
                 visible: !root.showsMessage

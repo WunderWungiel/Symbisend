@@ -2,6 +2,7 @@
     <!-- Shared by the Symbian and the Harmattan UI. -->
     <qresource prefix="/">
         <file>qml/common/CountdownTimer.qml</file>
+        <file>qml/common/LazyItem.qml</file>
         <file>qml/common/utils.js</file>
         <file>qml/common/images/ads-click-inverted.svg</file>
         <file>qml/common/images/ads-click.svg</file>

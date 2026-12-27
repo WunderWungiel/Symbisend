@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common"
 
 // Send tab: nearby LocalSend devices. Bare functional UI - meant to be
 // restyled/replaced. See docs/qml-api.md.
@@ -79,7 +80,7 @@ Page {
     // After sender.send(), sendToAddress() or sendToFavorite().
     function showSendResult(started) {
         if (started)
-            sendDialog.open()
+            sendDialog.get().open()
         else if (sender.errorText != "")
             picker.showInfo(sender.errorText)
     }
@@ -132,7 +133,7 @@ Page {
                 anchors.right: favoritesButton.left
                 iconSource: page.platformInverted ? "../common/images/ads-click-inverted.svg"
                                                   : "../common/images/ads-click.svg"
-                onClicked: if (page.checkSelection()) addressDialog.open()
+                onClicked: if (page.checkSelection()) addressDialog.get().open()
             }
             ToolButton {
                 id: favoritesButton
@@ -225,13 +226,17 @@ Page {
 
     // ---------------------------------------------------- dialogs
 
-    SendDialog {
+    LazyItem {
         id: sendDialog
-        platformInverted: page.platformInverted
+        component: SendDialog {
+            platformInverted: page.platformInverted
+        }
     }
 
-    AddressDialog {
+    LazyItem {
         id: addressDialog
-        onAddressEntered: page.showSendResult(sender.sendToAddress(ip))
+        component: AddressDialog {
+            onAddressEntered: page.showSendResult(sender.sendToAddress(ip))
+        }
     }
 }

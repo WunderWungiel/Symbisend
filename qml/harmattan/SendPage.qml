@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.meego 1.0
+import "../common"
 
 // Send tab: what to send, and the nearby LocalSend devices.
 Page {

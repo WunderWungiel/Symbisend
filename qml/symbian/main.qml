@@ -3,6 +3,7 @@
 
 import QtQuick 1.1
 import com.nokia.symbian 1.1
+import "../common"
 
 PageStackWindow {
     id: window
@@ -34,25 +35,42 @@ PageStackWindow {
                 onLinkRequested: mainPage.pageStack.push(Qt.resolvedUrl("ReceiveLinkPage.qml"))
                 onHistoryRequested: mainPage.pageStack.push(Qt.resolvedUrl("HistoryPage.qml"))
             }
-            SendPage {
-                id: sendTab
-                currentTab: tabGroup.currentTab === sendTab
-                onDeviceInfoRequested: mainPage.pageStack.push(Qt.resolvedUrl("DeviceDetailsPage.qml"),
-                                                               { fingerprint: fingerprint })
-                onEditSelectionRequested: mainPage.pageStack.push(Qt.resolvedUrl("SelectionPage.qml"))
-                onFileBrowserRequested: mainPage.pageStack.push(Qt.resolvedUrl("FileBrowserPage.qml"))
-                onGalleryRequested: mainPage.pageStack.push(Qt.resolvedUrl("GalleryPage.qml"))
-                onTextRequested: mainPage.pageStack.push(Qt.resolvedUrl("SendTextPage.qml"))
-                onFavoritesRequested: {
-                    var favourites = mainPage.pageStack.push(Qt.resolvedUrl("FavoritesPage.qml"))
-                    favourites.sendRequested.connect(sendTab.sendToFavorite)
-                }
+        }
+
+        // The other tabs come right after startup, or when first tapped.
+        LazyItem {
+            id: sendTab
+            container: tabGroup
+            source: Qt.resolvedUrl("SendPage.qml")
+        }
+        Binding {
+            target: sendTab.item
+            property: "currentTab"
+            value: tabGroup.currentTab === sendTab.item
+        }
+        Connections {
+            target: sendTab.item
+            onDeviceInfoRequested: mainPage.pageStack.push(Qt.resolvedUrl("DeviceDetailsPage.qml"),
+                                                           { fingerprint: fingerprint })
+            onEditSelectionRequested: mainPage.pageStack.push(Qt.resolvedUrl("SelectionPage.qml"))
+            onFileBrowserRequested: mainPage.pageStack.push(Qt.resolvedUrl("FileBrowserPage.qml"))
+            onGalleryRequested: mainPage.pageStack.push(Qt.resolvedUrl("GalleryPage.qml"))
+            onTextRequested: mainPage.pageStack.push(Qt.resolvedUrl("SendTextPage.qml"))
+            onFavoritesRequested: {
+                var favourites = mainPage.pageStack.push(Qt.resolvedUrl("FavoritesPage.qml"))
+                favourites.sendRequested.connect(sendTab.item.sendToFavorite)
             }
-            SettingsPage {
-                id: settingsTab
-                onAboutRequested: mainPage.pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-                onLogRequested: mainPage.pageStack.push(Qt.resolvedUrl("LogPage.qml"))
-            }
+        }
+
+        LazyItem {
+            id: settingsTab
+            container: tabGroup
+            source: Qt.resolvedUrl("SettingsPage.qml")
+        }
+        Connections {
+            target: settingsTab.item
+            onAboutRequested: mainPage.pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+            onLogRequested: mainPage.pageStack.push(Qt.resolvedUrl("LogPage.qml"))
         }
 
         // Plain TabBar: rectangular tabs with separators, no button outlines
@@ -63,26 +81,57 @@ PageStackWindow {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
 
             TabButton { tab: receiveTab; iconSource: "toolbar-home"; platformInverted: window.platformInverted }
-            TabButton { tab: sendTab; iconSource: "toolbar-share"; platformInverted: window.platformInverted }
-            TabButton { tab: settingsTab; iconSource: "toolbar-settings"; platformInverted: window.platformInverted }
+            TabButton {
+                tab: sendTab.item
+                iconSource: "toolbar-share"
+                platformInverted: window.platformInverted
+                onClicked: tabGroup.currentTab = sendTab.get()
+            }
+            TabButton {
+                tab: settingsTab.item
+                iconSource: "toolbar-settings"
+                platformInverted: window.platformInverted
+                onClicked: tabGroup.currentTab = settingsTab.get()
+            }
+        }
+    }
+
+    // Creates what is likely needed soon, one at a time, once the first page
+    // is on the screen.
+    Timer {
+        property int next: 0
+        interval: 700
+        repeat: true
+        running: true
+        onTriggered: {
+            var items = [sendTab, receiveDialog, settingsTab]
+            items[next].get()
+            next += 1
+            if (next == items.length)
+                stop()
         }
     }
 
     // Incoming transfers, wherever the user is in the app.
-    ReceiveDialog {
+    LazyItem {
         id: receiveDialog
+        source: Qt.resolvedUrl("ReceiveDialog.qml")
+    }
+    Connections {
+        target: receiveDialog.item
         onOptionsRequested: {
             var options = pageStack.push(Qt.resolvedUrl("ReceiveOptionsPage.qml"))
             options.finished.connect(window.showReceiveDialog)
         }
     }
 
-    OpenFileDialog {
+    LazyItem {
         id: openFileDialog
+        source: Qt.resolvedUrl("OpenFileDialog.qml")
     }
 
     function showReceiveDialog() {
-        receiveDialog.open()
+        receiveDialog.get().open()
     }
 
     Connections {
@@ -94,9 +143,9 @@ PageStackWindow {
         onStateChanged: {
             if (receiver.state == "request" || receiver.state == "receiving"
                     || receiver.state == "failed" || receiver.state == "finishedWithErrors")
-                receiveDialog.open()
+                receiveDialog.get().open()
             else if (receiver.quickSaved)
-                openFileDialog.openFor(receiver.lastFilePath)
+                openFileDialog.get().openFor(receiver.lastFilePath)
         }
     }
 }

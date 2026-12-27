@@ -4,6 +4,7 @@
 import QtQuick 1.1
 import com.nokia.meego 1.0
 import com.nokia.extras 1.0
+import "../common"
 import "../common/utils.js" as Utils
 
 // The UI for MeeGo Harmattan (Nokia N9). The same pages as the Symbian UI in
