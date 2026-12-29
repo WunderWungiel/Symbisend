@@ -72,6 +72,22 @@ void TestTls::handshakeEcServer()
              qPrintable(client.ciphersuite()));
 }
 
+// By far the fastest on the phones: 7 MB/s on the 808 (AES-GCM: 1.6) and 17
+// on the N9 (AES-GCM: 2.5).
+void TestTls::prefersChaCha()
+{
+    TlsSession client(clientConfig(m_client));
+    client.feed(QByteArray());
+    const QByteArray hello = client.takeOutgoing();
+    // Record header 5, handshake header 4, version 2, random 32, no session id.
+    QCOMPARE(int(hello.at(43)), 0);
+    // The first two suites offered: ECDHE-RSA and ECDHE-ECDSA with ChaCha20.
+    QList<QByteArray> first;
+    first << hello.mid(46, 2) << hello.mid(48, 2);
+    QVERIFY2(first.contains(QByteArray("\xcc\xa8")), hello.mid(44, 20).toHex().constData());
+    QVERIFY2(first.contains(QByteArray("\xcc\xa9")), hello.mid(44, 20).toHex().constData());
+}
+
 void TestTls::dataBothWays()
 {
     TlsSession client(clientConfig(m_client));

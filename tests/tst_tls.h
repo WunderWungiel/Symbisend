@@ -16,6 +16,7 @@ private slots:
     void initTestCase();
     void handshakeRsa();
     void handshakeEcServer();
+    void prefersChaCha();
     void dataBothWays();
     void pinMatches();
     void pinMismatch();
