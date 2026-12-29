@@ -40,7 +40,7 @@ public:
     QUrl url(const QByteArray &pathAndQuery = "/") const;
 
     // Set by the test.
-    QByteArray answer;     // to every request; 200 "ok" by default
+    QByteArray answer;     // to every request; 200 "ok" by default, empty: none
     bool silent;           // accept connections, never send anything
     bool closeAfterAnswer;
     bool answerEarly;      // right after the headers; the rest is ignored
@@ -54,6 +54,9 @@ public:
     int plainBytes;        // request bytes, after decryption
     int started;           // requests whose headers came in
     int closed;            // connections that ended
+
+public slots:
+    void closeAll();       // drop all connections
 
 private slots:
     void onNewConnection();

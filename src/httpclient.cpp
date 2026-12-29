@@ -18,6 +18,9 @@ static const int kMaxBodySize = 1024 * 1024;
 static const int kConnectTimeoutMs = 30000;
 // Our own server drops idle connections after 10 s, and so may others.
 static const int kIdleKeepMs = 5000;
+// A kept connection that ends this soon after a request was closed before the
+// peer saw it. Later, the peer may have the request, so it isn't repeated.
+static const int kRetryWithinMs = 2000;
 // Between two TLS handshake steps: time for the UI (see HttpServer).
 static const int kHandshakeGapMs = 20;
 static const int kCheckIntervalMs = 200;
@@ -93,7 +96,7 @@ struct HttpClient::Connection
     QString host;
     int port;
     Phase phase;
-    QElapsedTimer since;     // when connecting began, or it became idle
+    QElapsedTimer since;     // when connecting or the request began, or it became idle
     HttpReply *reply;        // 0 while idle
     bool reused;             // reply is not its first request
     qint64 sent;             // bytes of the body handed to the socket
@@ -399,6 +402,7 @@ void HttpClient::write(Connection *c, const QByteArray &data)
 void HttpClient::sendRequest(Connection *c)
 {
     HttpReply *reply = c->reply;
+    c->since.start();
     c->sent = 0;
     c->sendDone = false;
     c->answered = false;
@@ -495,10 +499,12 @@ bool HttpClient::reportProgress(Connection *c, qint64 sent)
 
 // The peer closed a kept connection just as we used it again: it never saw
 // this request, or dropped it, so it goes out once more on a new connection.
+// Not after a while: the peer may have been working on it (prepare-upload
+// waits for the user there), and would get it twice.
 // False if that isn't the case. Otherwise the connection is gone.
 bool HttpClient::retry(Connection *c)
 {
-    if (!c->reused || c->answered)
+    if (!c->reused || c->answered || c->since.elapsed() >= kRetryWithinMs)
         return false;
     HttpReply *reply = c->reply;
     if (reply->m_requestDevice && c->sent > 0 && !reply->m_requestDevice->seek(0))

@@ -83,6 +83,12 @@ void FakePeer::onNewConnection()
     }
 }
 
+void FakePeer::closeAll()
+{
+    foreach (QTcpSocket *socket, m_clients.keys())
+        socket->abort(); // onDisconnected() deletes its Client
+}
+
 void FakePeer::onDisconnected()
 {
     ++closed;
@@ -168,5 +174,7 @@ void FakePeer::received(Client *c, const QByteArray &data)
 
 void FakePeer::send(Client *c, const QByteArray &data)
 {
+    if (data.isEmpty())
+        return;
     c->socket->write(c->tls ? c->tls->encrypt(data) : data);
 }

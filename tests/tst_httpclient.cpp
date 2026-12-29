@@ -491,6 +491,22 @@ void TestHttpClient::staleKeepAlive()
     QCOMPARE(last, qint64(data.size()));
 }
 
+// The peer took the request, and went away while its user was deciding.
+void TestHttpClient::lateCloseNotRetried()
+{
+    FakePeer peer(m_cert);
+    HttpClient client;
+    QVERIFY(wait(client.post(peer.url(), kJson, "{}")));
+    peer.answer.clear();
+    HttpReply *reply = client.post(peer.url(), kJson, "{}");
+    QTimer::singleShot(2500, &peer, SLOT(closeAll()));
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->error(), HttpReply::RemoteClosed);
+    QTest::qWait(100);
+    QCOMPARE(peer.connections, 1);
+    QCOMPARE(peer.requests.size(), 2);
+}
+
 void TestHttpClient::freshCloseNotRetried()
 {
     FakePeer peer(m_cert);

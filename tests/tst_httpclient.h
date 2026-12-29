@@ -42,6 +42,7 @@ private slots:
     void uploadGrownFile();
     void earlyAnswer();
     void staleKeepAlive();
+    void lateCloseNotRetried();
     void freshCloseNotRetried();
 
 private:
