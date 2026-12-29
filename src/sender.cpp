@@ -7,18 +7,13 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QUrl>
 #include <QUuid>
-#ifndef QT_NO_OPENSSL
-#include <QSslError>
-#endif
 
-#include "clientidentity.h"
 #include "deviceinfo.h"
 #include "discovery.h"
 #include "favoritesmodel.h"
+#include "httpclient.h"
 #include "i18n.h"
 #include "json.h"
 #include "networkmanager.h"
@@ -29,6 +24,8 @@ static const int kTickMs = 500;
 // An upload with no progress for this long is given up. Generous: after the
 // last byte the receiver may still be writing the file out.
 static const int kStallTimeoutMs = 60000;
+// For a /cancel.
+static const int kCancelTimeoutMs = 10000;
 // No time estimate before this much sending (the first numbers jump around).
 static const int kEstimateAfterMs = 2000;
 // Failed files named in errorText; the log has them all.
@@ -44,12 +41,12 @@ static const int kMaxMessagePreviewBytes = 16 * 1024;
 
 Sender::Sender(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
                SelectionModel *selection, NetworkManager *network, Discovery *discovery,
-               Settings *settings, QObject *parent)
+               Settings *settings, HttpClient *http, QObject *parent)
     : QObject(parent),
       m_device(device), m_peers(peers), m_favorites(favorites), m_selection(selection),
       m_network(network),
       m_discovery(discovery), m_settings(settings),
-      m_nam(new QNetworkAccessManager(this)),
+      m_http(http),
       m_state(QLatin1String("idle")),
       m_lookUpId(0),
       m_pinSent(false),
@@ -60,10 +57,6 @@ Sender::Sender(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
       m_hashIndex(0), m_hashFile(0), m_hash(0),
       m_remainingSeconds(-1)
 {
-#ifndef QT_NO_OPENSSL
-    connect(m_nam, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)),
-            this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
-#endif
     connect(m_network, SIGNAL(onlineChanged()), this, SLOT(onOnlineChanged()));
     connect(m_discovery, SIGNAL(lookUpFinished(quint32,QString,QString,QString)),
             this, SLOT(onLookUpFinished(quint32,QString,QString,QString)));
@@ -245,9 +238,6 @@ bool Sender::start(const QString &fingerprint)
     qDebug() << "Sender: sending" << m_files.size() << "item(s) to" << m_peer.alias
              << m_peer.ip + ":" + QString::number(m_peer.port) << m_peer.protocol
              << "v" + m_peer.version;
-    // Same access point as discovery (no connection dialog).
-    m_nam->setConfiguration(m_network->configuration());
-    m_nam->setNetworkAccessible(QNetworkAccessManager::Accessible);
     if (m_settings->createChecksums()) {
         startHashing();
         return true;
@@ -425,10 +415,8 @@ void Sender::postPrepare()
     if (!m_pin.isEmpty())
         u.addEncodedQueryItem("pin", QUrl::toPercentEncoding(m_pin));
     m_pinSent = !m_pin.isEmpty();
-    QNetworkRequest request(u);
-    request.setHeader(QNetworkRequest::ContentTypeHeader, QLatin1String("application/json"));
     // No timeout: the receiver answers only after its user decided.
-    m_reply = m_nam->post(request, Json::serialize(body));
+    m_reply = m_http->post(u, "application/json", Json::serialize(body), pin());
     connect(m_reply, SIGNAL(finished()), this, SLOT(onPrepareFinished()));
 }
 
@@ -443,25 +431,39 @@ void Sender::submitPin(const QString &pin)
 
 // ---------------------------------------------------------------- replies
 
+// Like the official app, every request is pinned to the certificate of the
+// device that was found: its fingerprint is that certificate's hash.
+QString Sender::pin() const
+{
+    return m_peer.protocol == QLatin1String("https") ? m_peer.fingerprint : QString();
+}
+
+// Why a request got no answer.
+static QString replyError(const HttpReply *reply)
+{
+    switch (reply->error()) {
+    case HttpReply::RemoteClosed:
+        return I18n::text("symbisend.errors.connectionLost");
+    case HttpReply::ReadError:
+        return I18n::text("symbisend.errors.cannotRead");
+    default:
+        return reply->errorString();
+    }
+}
+
 void Sender::onPrepareFinished()
 {
-    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    HttpReply *reply = qobject_cast<HttpReply *>(sender());
     if (!reply || reply != m_reply)
         return;
     m_reply = 0;
     reply->deleteLater();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    const QByteArray data = reply->readAll();
+    const int status = reply->status();
+    const QByteArray data = reply->body();
 
-    // Checked again here, not only in onSslErrors(): a reused kept-alive
-    // connection has no new handshake.
-    if (!m_certRejected && status != 0 && m_peer.protocol == QLatin1String("https")) {
-        const QString actual = ClientIdentity::peerFingerprint(reply);
-        if (actual != m_peer.fingerprint.toUpper()) {
-            qWarning() << "Sender: certificate fingerprint mismatch: expected" << m_peer.fingerprint.toUpper()
-                       << "got" << (actual.isEmpty() ? QString::fromLatin1("none") : actual);
-            m_certRejected = true;
-        }
+    if (reply->error() == HttpReply::CertificateRejected) {
+        qWarning() << "Sender: certificate of" << m_peer.ip << "rejected:" << reply->errorString();
+        m_certRejected = true;
     }
     if (m_certRejected) {
         finish(QLatin1String("failed"), certificateError());
@@ -523,7 +525,8 @@ void Sender::onPrepareFinished()
         finish(QLatin1String("failed"), I18n::text("web.tooManyAttempts"));
         return;
     case 0:
-        finish(QLatin1String("failed"), reply->errorString());
+        qWarning() << "Sender: prepare-upload failed:" << reply->errorString();
+        finish(QLatin1String("failed"), replyError(reply));
         return;
     default:
         finish(QLatin1String("failed"),
@@ -581,8 +584,7 @@ void Sender::postUpload(OutFile &f)
     u.addEncodedQueryItem("sessionId", QUrl::toPercentEncoding(m_sessionId));
     u.addEncodedQueryItem("fileId", QUrl::toPercentEncoding(f.id));
     u.addEncodedQueryItem("token", QUrl::toPercentEncoding(f.token));
-    QNetworkRequest request(u);
-    request.setHeader(QNetworkRequest::ContentTypeHeader, QLatin1String("application/octet-stream"));
+    static const char contentType[] = "application/octet-stream";
 
     QFile *file = f.path.isEmpty() ? 0 : new QFile(f.path);
     if (file && !file->open(QIODevice::ReadOnly)) {
@@ -591,17 +593,14 @@ void Sender::postUpload(OutFile &f)
         file = 0;
         f.unreadable = true;
     }
-    request.setHeader(QNetworkRequest::ContentLengthHeader, f.unreadable ? qint64(0) : f.size);
     if (file) {
-        // Streamed in chunks, not loaded into memory. The reply owns the
-        // file, so it lives exactly as long as the reply reads it.
-        m_reply = m_nam->post(request, file);
-        file->setParent(m_reply);
+        // Streamed in chunks, not loaded into memory. The reply owns the file.
+        m_reply = m_http->post(u, contentType, file, f.size, pin());
     } else {
         // The receiver has to hear about an unreadable file too, or it waits
         // for it: the official receiver for ever. The official sender's upload
         // breaks off; an empty one fails the receiver's size check the same way.
-        m_reply = m_nam->post(request, f.unreadable ? QByteArray() : f.text.toUtf8());
+        m_reply = m_http->post(u, contentType, f.unreadable ? QByteArray() : f.text.toUtf8(), pin());
     }
     connect(m_reply, SIGNAL(uploadProgress(qint64,qint64)), this, SLOT(onUploadProgress(qint64,qint64)));
     connect(m_reply, SIGNAL(finished()), this, SLOT(onUploadFinished()));
@@ -623,12 +622,14 @@ void Sender::onUploadProgress(qint64 sent, qint64 total)
 
 void Sender::onUploadFinished()
 {
-    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    HttpReply *reply = qobject_cast<HttpReply *>(sender());
     if (!reply || reply != m_reply)
         return;
     m_reply = 0;
     reply->deleteLater();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (reply->error() == HttpReply::CertificateRejected)
+        m_certRejected = true;
+    const int status = reply->status();
     const bool unreadable = m_queue.at(m_current).unreadable;
     if (status >= 200 && status < 300 && !unreadable) {
         m_queue[m_current].status = Done;
@@ -639,7 +640,7 @@ void Sender::onUploadFinished()
         return;
     }
     qWarning() << "Sender: upload of" << m_queue.at(m_current).fileName << "failed:" << status
-               << int(reply->error()) << reply->errorString();
+               << reply->errorString();
     // Not about this file: every other upload would be refused the same way.
     if (m_certRejected) {
         failRemaining(certificateError());
@@ -665,7 +666,7 @@ void Sender::onUploadFinished()
         startNextUpload();
         return;
     }
-    fileFailed(status == 0 ? reply->errorString()
+    fileFailed(status == 0 ? replyError(reply)
                            : I18n::text("symbisend.errors.httpError", I18n::args("name", m_peer.alias, "status", status)));
     startNextUpload();
 }
@@ -673,23 +674,6 @@ void Sender::onUploadFinished()
 QString Sender::certificateError() const
 {
     return I18n::text("symbisend.errors.certificateChanged", I18n::args("name", m_peer.alias));
-}
-
-void Sender::onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors)
-{
-    // LocalSend uses self-signed certificates. Like the official app, every
-    // request is pinned to the certificate of the device that was found: its
-    // fingerprint is that certificate's hash.
-    // A request of a cancelled send carries its own device's fingerprint.
-    const QVariant pinned = reply->property("fingerprint");
-    QString why;
-    if (!ClientIdentity::acceptPeer(errors, pinned.isValid() ? pinned.toString() : m_peer.fingerprint, &why)) {
-        qWarning() << "Sender: certificate of" << reply->url().host() << "rejected:" << why;
-        if (!pinned.isValid())
-            m_certRejected = true;
-        return; // the handshake fails, nothing is sent
-    }
-    reply->ignoreSslErrors();
 }
 
 void Sender::onTick()
@@ -770,13 +754,10 @@ void Sender::dropReply()
 {
     if (!m_reply)
         return;
-    QNetworkReply *reply = m_reply;
+    HttpReply *reply = m_reply;
     m_reply = 0;
     disconnect(reply, 0, this, 0);
-    // Aborting a reply that already failed makes Qt 4.8 complain
-    // ("Internal problem, this method must only be called once").
-    if (reply->error() == QNetworkReply::NoError && !reply->isFinished())
-        reply->abort();
+    reply->abort();
     reply->deleteLater();
 }
 
@@ -787,14 +768,12 @@ void Sender::dropReply()
 // request is aborted, which closes the receiver's dialog.
 void Sender::keepLatePrepareAnswer()
 {
-    if (!m_reply || !m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid())
+    if (!m_reply || m_reply->status() == 0)
         return;
-    QNetworkReply *reply = m_reply;
+    HttpReply *reply = m_reply;
     m_reply = 0;
     disconnect(reply, 0, this, 0);
     // The next send may already go to another device: keep this one's.
-    reply->setProperty("fingerprint", m_peer.protocol == QLatin1String("https")
-                                      ? m_peer.fingerprint : QString());
     reply->setProperty("cancelUrl", url(QLatin1String("cancel")));
     if (reply->isFinished())
         cancelLateSession(reply);
@@ -804,32 +783,26 @@ void Sender::keepLatePrepareAnswer()
 
 void Sender::onLatePrepareFinished()
 {
-    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    HttpReply *reply = qobject_cast<HttpReply *>(sender());
     if (reply)
         cancelLateSession(reply);
 }
 
-void Sender::cancelLateSession(QNetworkReply *reply)
+void Sender::cancelLateSession(HttpReply *reply)
 {
     reply->deleteLater();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status != 200)
+    if (reply->status() != 200)
         return;
-    const QString fingerprint = reply->property("fingerprint").toString();
-    if (!fingerprint.isEmpty() && ClientIdentity::peerFingerprint(reply) != fingerprint.toUpper()) {
-        qWarning() << "Sender: late prepare-upload answer from the wrong certificate - ignored";
-        return;
-    }
     bool ok = false;
-    const QVariantMap map = Json::parseObject(reply->readAll(), &ok);
+    const QVariantMap map = Json::parseObject(reply->body(), &ok);
     const QString sessionId = map.value(QLatin1String("sessionId")).toString();
     if (!ok || sessionId.isEmpty())
         return;
     QUrl u = reply->property("cancelUrl").toUrl();
     u.addEncodedQueryItem("sessionId", QUrl::toPercentEncoding(sessionId));
     qDebug() << "Sender: the receiver accepted after we cancelled - cancelling session" << sessionId;
-    QNetworkReply *cancel = m_nam->post(QNetworkRequest(u), QByteArray());
-    cancel->setProperty("fingerprint", fingerprint); // for onSslErrors()
+    HttpReply *cancel = m_http->post(u, QByteArray(), QByteArray(), reply->expectedFingerprint());
+    cancel->setTimeout(kCancelTimeoutMs);
     connect(cancel, SIGNAL(finished()), cancel, SLOT(deleteLater()));
 }
 
@@ -841,7 +814,8 @@ void Sender::sendCancel()
     QUrl u = url(QLatin1String("cancel"));
     u.addEncodedQueryItem("sessionId", QUrl::toPercentEncoding(m_sessionId));
     qDebug() << "Sender: cancelling session" << m_sessionId;
-    QNetworkReply *reply = m_nam->post(QNetworkRequest(u), QByteArray());
+    HttpReply *reply = m_http->post(u, QByteArray(), QByteArray(), pin());
+    reply->setTimeout(kCancelTimeoutMs);
     connect(reply, SIGNAL(finished()), reply, SLOT(deleteLater()));
     m_sessionId.clear();
 }

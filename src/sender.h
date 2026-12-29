@@ -7,18 +7,17 @@
 #include <QObject>
 #include <QDateTime>
 #include <QList>
-#include <QNetworkAccessManager>
 #include <QStringList>
 #include <QTimer>
 
 #include "peermodel.h"
 #include "selectionmodel.h"
 
-class QNetworkReply;
-class QSslError;
 class DeviceInfo;
 class Discovery;
 class FavoritesModel;
+class HttpClient;
+class HttpReply;
 class NetworkManager;
 class QFile;
 class Settings;
@@ -82,7 +81,7 @@ public:
 
     Sender(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
            SelectionModel *selection, NetworkManager *network, Discovery *discovery,
-           Settings *settings, QObject *parent = 0);
+           Settings *settings, HttpClient *http, QObject *parent = 0);
     ~Sender();
 
     QString state() const { return m_state; }
@@ -130,7 +129,6 @@ private slots:
     void onLatePrepareFinished();
     void onUploadProgress(qint64 sent, qint64 total);
     void onUploadFinished();
-    void onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors);
     void hashStep();
     void onTick();
     void onOnlineChanged();
@@ -139,7 +137,7 @@ private slots:
 private:
     QString certificateError() const;
     void keepLatePrepareAnswer();
-    void cancelLateSession(QNetworkReply *reply);
+    void cancelLateSession(HttpReply *reply);
 
     enum FileStatus { Queued, Done, Failed };
     struct OutFile {
@@ -179,6 +177,8 @@ private:
     void setState(const QString &state, const QString &error = QString());
     void sendCancel();
     void dropReply();
+    // The fingerprint the receiver's certificate must have; empty over http.
+    QString pin() const;
     static QString isoTime(const QDateTime &t);
 
     DeviceInfo *m_device;
@@ -188,7 +188,7 @@ private:
     NetworkManager *m_network;
     Discovery *m_discovery;
     Settings *m_settings;
-    QNetworkAccessManager *m_nam;
+    HttpClient *m_http;
 
     QString m_state;
     QString m_errorText;
@@ -202,7 +202,7 @@ private:
     // The receiver's certificate wasn't the one of the device we found.
     bool m_certRejected;
     QString m_sessionId;
-    QNetworkReply *m_reply;   // the one request in flight (owns the upload's QFile)
+    HttpReply *m_reply;   // the one request in flight (owns the upload's QFile)
     int m_current;            // index into m_queue, -1 before the first
     // Also used by "hashing", over m_files.
     qint64 m_bytesTotal;
