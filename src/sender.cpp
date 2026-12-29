@@ -438,16 +438,19 @@ QString Sender::pin() const
     return m_peer.protocol == QLatin1String("https") ? m_peer.fingerprint : QString();
 }
 
-// Why a request got no answer.
-static QString replyError(const HttpReply *reply)
+// Why a request got no answer, for the user. The technical reason
+// (errorString(), English) goes to the log.
+static QString replyError(const HttpReply *reply, const Peer &peer)
 {
     switch (reply->error()) {
-    case HttpReply::RemoteClosed:
-        return I18n::text("symbisend.errors.connectionLost");
+    case HttpReply::ConnectFailed:
+        return I18n::text("symbisend.errors.noDeviceAt", I18n::args("ip", peer.ip));
+    case HttpReply::TimedOut:
+        return I18n::text("symbisend.errors.stoppedResponding", I18n::args("name", peer.alias));
     case HttpReply::ReadError:
         return I18n::text("symbisend.errors.cannotRead");
     default:
-        return reply->errorString();
+        return I18n::text("symbisend.errors.connectionLost");
     }
 }
 
@@ -526,7 +529,7 @@ void Sender::onPrepareFinished()
         return;
     case 0:
         qWarning() << "Sender: prepare-upload failed:" << reply->errorString();
-        finish(QLatin1String("failed"), replyError(reply));
+        finish(QLatin1String("failed"), replyError(reply, m_peer));
         return;
     default:
         finish(QLatin1String("failed"),
@@ -646,6 +649,11 @@ void Sender::onUploadFinished()
         failRemaining(certificateError());
         return;
     }
+    // Nor is this: each of the others would wait for the connection as long.
+    if (reply->error() == HttpReply::TimedOut) {
+        failRemaining(replyError(reply, m_peer));
+        return;
+    }
     m_currentSent = 0;
     if (unreadable) {
         fileFailed(I18n::text("symbisend.errors.cannotRead"));
@@ -666,7 +674,7 @@ void Sender::onUploadFinished()
         startNextUpload();
         return;
     }
-    fileFailed(status == 0 ? replyError(reply)
+    fileFailed(status == 0 ? replyError(reply, m_peer)
                            : I18n::text("symbisend.errors.httpError", I18n::args("name", m_peer.alias, "status", status)));
     startNextUpload();
 }
