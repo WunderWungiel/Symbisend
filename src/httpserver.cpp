@@ -8,8 +8,9 @@
 #include <QTcpSocket>
 #include <QUrl>
 
+#include "clientidentity.h"
 #include "json.h"
-#include "tlsserver.h"
+#include "tlssession.h"
 
 // The request line + headers. LocalSend clients send well under 1 KB.
 static const int kMaxHeaderSize = 16 * 1024;
@@ -133,7 +134,11 @@ bool HttpServer::listen(quint16 port, bool https, bool requireClientCert)
     m_tlsConfig.clear();
     m_requireClientCert = requireClientCert;
     if (https) {
-        m_tlsConfig = TlsServerConfig::create(requireClientCert);
+        QByteArray certPem, keyPem;
+        if (ClientIdentity::serverIdentity(&certPem, &keyPem))
+            m_tlsConfig = TlsConfig::createServer(certPem, keyPem, requireClientCert);
+        else
+            qWarning() << "HTTP: no certificate, cannot serve https";
         if (m_tlsConfig.isNull())
             qWarning() << "HTTP: https is not possible - using http";
     }

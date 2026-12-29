@@ -34,3 +34,6 @@ release/
 build-harmattan/
 *.deb
 *_armel.changes
+
+# Test program (run_tests.bat)
+build-tests/

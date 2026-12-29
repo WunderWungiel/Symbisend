@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Wunder Wungiel
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "tlsserver.h"
+#include "tlssession.h"
 
 #include <QDebug>
 
 #include <string.h>
 
-#include "clientidentity.h"
 #include "tlsrandom.h"
 #include "verification.h"
 
@@ -22,12 +21,12 @@ extern "C" {
 // Plaintext read per mbedtls_ssl_read() call: one full TLS record.
 static const int kReadChunk = 16384;
 
-struct TlsServerConfigPrivate
+struct TlsConfigPrivate
 {
     mbedtls_ssl_config conf;
     mbedtls_x509_crt cert;
     mbedtls_pk_context key;
-    bool requireClientCert;
+    bool requirePeerCert;
 };
 
 // mbedTLS parses PEM only from a NUL-terminated buffer whose length counts
@@ -40,15 +39,15 @@ static QByteArray pemBuffer(const QByteArray &pem)
     return b;
 }
 
-TlsServerConfig::TlsServerConfig()
-    : d(new TlsServerConfigPrivate)
+TlsConfig::TlsConfig()
+    : d(new TlsConfigPrivate)
 {
     mbedtls_ssl_config_init(&d->conf);
     mbedtls_x509_crt_init(&d->cert);
     mbedtls_pk_init(&d->key);
 }
 
-TlsServerConfig::~TlsServerConfig()
+TlsConfig::~TlsConfig()
 {
     mbedtls_ssl_config_free(&d->conf);
     mbedtls_x509_crt_free(&d->cert);
@@ -56,25 +55,52 @@ TlsServerConfig::~TlsServerConfig()
     delete d;
 }
 
-QSharedPointer<TlsServerConfig> TlsServerConfig::create(bool requireClientCert)
+QSharedPointer<TlsConfig> TlsConfig::createServer(const QByteArray &certPem, const QByteArray &keyPem,
+                                                  bool requireClientCert)
 {
-    QSharedPointer<TlsServerConfig> none;
+    return create(MBEDTLS_SSL_IS_SERVER, certPem, keyPem, requireClientCert);
+}
+
+QSharedPointer<TlsConfig> TlsConfig::createClient(const QByteArray &certPem, const QByteArray &keyPem)
+{
+    return create(MBEDTLS_SSL_IS_CLIENT, certPem, keyPem, true);
+}
+
+QSharedPointer<TlsConfig> TlsConfig::create(int endpoint, const QByteArray &certPem,
+                                            const QByteArray &keyPem, bool requirePeerCert)
+{
+    QSharedPointer<TlsConfig> none;
     if (!TlsRandom::ready()) {
-        qWarning() << "TLS: no random generator, cannot serve https";
-        return none;
-    }
-    QByteArray certPem, keyPem;
-    if (!ClientIdentity::serverIdentity(&certPem, &keyPem)) {
-        qWarning() << "TLS: no certificate, cannot serve https";
+        qWarning() << "TLS: no random generator, https is not possible";
         return none;
     }
 
-    QSharedPointer<TlsServerConfig> config(new TlsServerConfig);
-    TlsServerConfigPrivate *d = config->d;
-    d->requireClientCert = requireClientCert;
+    QSharedPointer<TlsConfig> config(new TlsConfig);
+    TlsConfigPrivate *d = config->d;
+    d->requirePeerCert = requirePeerCert;
+
+    int ret = mbedtls_ssl_config_defaults(&d->conf, endpoint, MBEDTLS_SSL_TRANSPORT_STREAM,
+                                          MBEDTLS_SSL_PRESET_DEFAULT);
+    if (ret != 0) {
+        qWarning() << "TLS: mbedtls_ssl_config_defaults failed:" << TlsRandom::errorString(ret);
+        return none;
+    }
+    // A LocalSend device's identity over https is the hash of its certificate,
+    // so a server asks every client for it, like the official app. OPTIONAL,
+    // not REQUIRED: REQUIRED fails without a CA chain, and there is none (all
+    // LocalSend certificates are self-signed). TlsSession checks the peer's
+    // certificate itself after the handshake, and rejects a peer without one
+    // if required.
+    mbedtls_ssl_conf_authmode(&d->conf, MBEDTLS_SSL_VERIFY_OPTIONAL);
+    mbedtls_ssl_conf_min_tls_version(&d->conf, MBEDTLS_SSL_VERSION_TLS1_2);
+    mbedtls_ssl_conf_max_tls_version(&d->conf, MBEDTLS_SSL_VERSION_TLS1_2);
+    mbedtls_ssl_conf_rng(&d->conf, TlsRandom::random, TlsRandom::context());
+
+    if (endpoint == MBEDTLS_SSL_IS_CLIENT && certPem.isEmpty() && keyPem.isEmpty())
+        return config;
 
     const QByteArray cert = pemBuffer(certPem);
-    int ret = mbedtls_x509_crt_parse(&d->cert, reinterpret_cast<const unsigned char *>(cert.constData()),
+    ret = mbedtls_x509_crt_parse(&d->cert, reinterpret_cast<const unsigned char *>(cert.constData()),
                                      size_t(cert.size()));
     if (ret != 0) {
         qWarning() << "TLS: cannot read our certificate:" << TlsRandom::errorString(ret);
@@ -89,21 +115,6 @@ QSharedPointer<TlsServerConfig> TlsServerConfig::create(bool requireClientCert)
         return none;
     }
 
-    ret = mbedtls_ssl_config_defaults(&d->conf, MBEDTLS_SSL_IS_SERVER, MBEDTLS_SSL_TRANSPORT_STREAM,
-                                      MBEDTLS_SSL_PRESET_DEFAULT);
-    if (ret != 0) {
-        qWarning() << "TLS: mbedtls_ssl_config_defaults failed:" << TlsRandom::errorString(ret);
-        return none;
-    }
-    // Ask every client for its certificate, like the official app: over https
-    // a LocalSend device's identity is the hash of it. OPTIONAL, not REQUIRED:
-    // REQUIRED fails without a CA chain, and there is none (all LocalSend
-    // certificates are self-signed). TlsSession checks the certificate itself
-    // after the handshake, and rejects a client without one if required.
-    mbedtls_ssl_conf_authmode(&d->conf, MBEDTLS_SSL_VERIFY_OPTIONAL);
-    mbedtls_ssl_conf_min_tls_version(&d->conf, MBEDTLS_SSL_VERSION_TLS1_2);
-    mbedtls_ssl_conf_max_tls_version(&d->conf, MBEDTLS_SSL_VERSION_TLS1_2);
-    mbedtls_ssl_conf_rng(&d->conf, TlsRandom::random, TlsRandom::context());
     ret = mbedtls_ssl_conf_own_cert(&d->conf, &d->cert, &d->key);
     if (ret != 0) {
         qWarning() << "TLS: mbedtls_ssl_conf_own_cert failed:" << TlsRandom::errorString(ret);
@@ -114,7 +125,7 @@ QSharedPointer<TlsServerConfig> TlsServerConfig::create(bool requireClientCert)
 
 struct TlsSessionPrivate
 {
-    QSharedPointer<TlsServerConfig> config;
+    QSharedPointer<TlsConfig> config;
     mbedtls_ssl_context ssl;
     QByteArray in;    // received ciphertext; mbedTLS has read up to inPos
     int inPos;
@@ -122,15 +133,25 @@ struct TlsSessionPrivate
     bool setupOk;
     bool handshakeDone;
     bool failed;
+    bool certificateRejected;
     bool peerClosed;
     QString error;
+    QString expectedFingerprint; // uppercase; empty: not pinned
     QString peerFingerprint;
-    bool requireClientCert; // from the config, which only TlsSession may read
+    bool requirePeerCert; // from the config, which only TlsSession may read
 
     void fail(const char *what, int code)
     {
         failed = true;
         error = QString::fromLatin1("%1: %2").arg(QLatin1String(what)).arg(TlsRandom::errorString(code));
+    }
+
+    void rejectCertificate(unsigned char alert, const QString &why)
+    {
+        mbedtls_ssl_send_alert_message(&ssl, MBEDTLS_SSL_ALERT_LEVEL_FATAL, alert);
+        failed = true;
+        certificateRejected = true;
+        error = why;
     }
 };
 
@@ -157,8 +178,8 @@ static int tlsRecv(void *ctx, unsigned char *buf, size_t len)
 
 } // extern "C"
 
-// The official app (crypto/cert.rs, verify_cert_from_der) accepts a client
-// certificate that is in its validity period and correctly self-signed.
+// The official app (crypto/cert.rs, verify_cert_from_der) accepts a peer's
+// certificate if it is in its validity period and correctly self-signed.
 static QString certificateProblem(const mbedtls_x509_crt *crt)
 {
     // sig_md, sig_pk, sig_opts and sig are private in mbedTLS 3 (no getters);
@@ -180,35 +201,38 @@ static QString certificateProblem(const mbedtls_x509_crt *crt)
     return QString();
 }
 
-// Right after the handshake: take the client's certificate fingerprint, or
+// Right after the handshake: take the peer's certificate fingerprint, or
 // refuse the connection with an alert (no certificate while one is required,
-// or an invalid one).
+// an invalid one, or not the pinned one).
 static bool checkPeer(TlsSessionPrivate *d)
 {
     const mbedtls_x509_crt *crt = mbedtls_ssl_get_peer_cert(&d->ssl);
     if (!crt) {
-        if (!d->requireClientCert)
+        if (!d->requirePeerCert)
             return true;
-        mbedtls_ssl_send_alert_message(&d->ssl, MBEDTLS_SSL_ALERT_LEVEL_FATAL,
-                                       MBEDTLS_SSL_ALERT_MSG_CERT_REQUIRED);
-        d->failed = true;
-        d->error = QLatin1String("client sent no certificate");
+        d->rejectCertificate(MBEDTLS_SSL_ALERT_MSG_CERT_REQUIRED,
+                             QLatin1String("peer sent no certificate"));
         return false;
     }
     const QString problem = certificateProblem(crt);
     if (!problem.isEmpty()) {
-        mbedtls_ssl_send_alert_message(&d->ssl, MBEDTLS_SSL_ALERT_LEVEL_FATAL,
-                                       MBEDTLS_SSL_ALERT_MSG_BAD_CERT);
-        d->failed = true;
-        d->error = QLatin1String("client certificate rejected: ") + problem;
+        d->rejectCertificate(MBEDTLS_SSL_ALERT_MSG_BAD_CERT,
+                             QLatin1String("peer certificate rejected: ") + problem);
         return false;
     }
-    d->peerFingerprint = Verification::fingerprintOfDer(
+    const QString fingerprint = Verification::fingerprintOfDer(
                 QByteArray(reinterpret_cast<const char *>(crt->raw.p), int(crt->raw.len)));
+    if (!d->expectedFingerprint.isEmpty() && fingerprint != d->expectedFingerprint) {
+        d->rejectCertificate(MBEDTLS_SSL_ALERT_MSG_BAD_CERT,
+                             QString::fromLatin1("certificate fingerprint mismatch: expected %1, got %2")
+                             .arg(d->expectedFingerprint, fingerprint));
+        return false;
+    }
+    d->peerFingerprint = fingerprint;
     return true;
 }
 
-TlsSession::TlsSession(const QSharedPointer<TlsServerConfig> &config)
+TlsSession::TlsSession(const QSharedPointer<TlsConfig> &config)
     : d(new TlsSessionPrivate)
 {
     d->config = config;
@@ -216,12 +240,21 @@ TlsSession::TlsSession(const QSharedPointer<TlsServerConfig> &config)
     d->setupOk = false;
     d->handshakeDone = false;
     d->failed = false;
+    d->certificateRejected = false;
     d->peerClosed = false;
-    d->requireClientCert = config->d->requireClientCert;
+    d->requirePeerCert = config->d->requirePeerCert;
     mbedtls_ssl_init(&d->ssl);
-    const int ret = mbedtls_ssl_setup(&d->ssl, &config->d->conf);
+    int ret = mbedtls_ssl_setup(&d->ssl, &config->d->conf);
     if (ret != 0) {
         d->fail("mbedtls_ssl_setup", ret); // usually out of memory
+        return;
+    }
+    // No server name: peers are IP addresses, which must not go into SNI. A
+    // client has to say so, or mbedTLS takes it for a forgotten check. (Does
+    // nothing on a server.)
+    ret = mbedtls_ssl_set_hostname(&d->ssl, 0);
+    if (ret != 0) {
+        d->fail("mbedtls_ssl_set_hostname", ret);
         return;
     }
     d->setupOk = true;
@@ -232,6 +265,11 @@ TlsSession::~TlsSession()
 {
     mbedtls_ssl_free(&d->ssl);
     delete d;
+}
+
+void TlsSession::setExpectedFingerprint(const QString &fingerprint)
+{
+    d->expectedFingerprint = fingerprint.toUpper();
 }
 
 QByteArray TlsSession::feed(const QByteArray &ciphertext)
@@ -323,6 +361,7 @@ QByteArray TlsSession::closeNotify()
 
 bool TlsSession::handshakeDone() const { return d->handshakeDone; }
 bool TlsSession::failed() const { return d->failed; }
+bool TlsSession::certificateRejected() const { return d->certificateRejected; }
 bool TlsSession::peerClosed() const { return d->peerClosed; }
 QString TlsSession::errorString() const { return d->error; }
 QString TlsSession::peerFingerprint() const { return d->peerFingerprint; }

@@ -101,7 +101,7 @@ SOURCES += main.cpp \
     src/webshare.cpp \
     src/clientidentity.cpp \
     src/tlsrandom.cpp \
-    src/tlsserver.cpp \
+    src/tlssession.cpp \
     src/sha256hash.cpp \
     src/verification.cpp \
     src/qrcode.cpp \
@@ -131,7 +131,7 @@ HEADERS += \
     src/webshare.h \
     src/clientidentity.h \
     src/tlsrandom.h \
-    src/tlsserver.h \
+    src/tlssession.h \
     src/sha256hash.h \
     src/verification.h \
     src/qrcode.h \

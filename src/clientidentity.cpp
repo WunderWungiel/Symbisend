@@ -111,7 +111,7 @@ static bool generate(QByteArray *certPem, QByteArray *keyPem)
         if ((ret = mbedtls_rsa_gen_key(mbedtls_pk_rsa(key), TlsRandom::random, TlsRandom::context(),
                                        2048, 65537)) != 0)
             break;
-        // PKCS#1 "BEGIN RSA PRIVATE KEY", as Qt's QSslKey and src/tlsserver.cpp read it.
+        // PKCS#1 "BEGIN RSA PRIVATE KEY", as Qt's QSslKey and src/tlssession.cpp read it.
         step = "pk_write_key_pem";
         if ((ret = mbedtls_pk_write_key_pem(&key, (unsigned char *)keyBuf.data(), keyBuf.size())) != 0)
             break;

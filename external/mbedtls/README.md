@@ -22,6 +22,8 @@ system-wide mbedTLS. The same sources serve Symbian and Harmattan.
 
 - `symbisend_config.h` is our configuration, selected with `MBEDTLS_CONFIG_FILE`. Upstream's
   `include/mbedtls/mbedtls_config.h` is not used.
+  After changing it, build with `build_harmattan.bat clean` and `run_tests.bat clean`: make
+  doesn't see that the mbedTLS sources depend on it.
 - `mbedtls.pri` is the qmake include. It compiles only the modules our configuration needs.
   mbedTLS is C99, so it adds `-std=gnu99`; on Symbian that goes through an MMP option, which
   also reaches the C++ sources, where GCC warns that it doesn't apply (harmless).

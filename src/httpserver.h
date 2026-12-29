@@ -14,7 +14,7 @@
 #include <QTimer>
 
 class QTcpSocket;
-class TlsServerConfig;
+class TlsConfig;
 
 struct HttpRequest
 {
@@ -105,7 +105,7 @@ public:
 // HttpHandler::streamsBody()) of any size. Serves 64 connections at once, 8 per
 // IP; further ones are closed right away.
 //
-// Speaks plain http or https (TLS 1.2 via mbedTLS, see src/tlsserver.h, with
+// Speaks plain http or https (TLS 1.2 via mbedTLS, see src/tlssession.h, with
 // our certificate from ClientIdentity; clients are asked for theirs, see
 // HttpRequest::peerFingerprint).
 // Handlers see no difference.
@@ -186,7 +186,7 @@ private:
 
     QTcpServer m_server;
     // Set while listening with https; every connection gets a TlsSession on it.
-    QSharedPointer<TlsServerConfig> m_tlsConfig;
+    QSharedPointer<TlsConfig> m_tlsConfig;
     bool m_requireClientCert;
     QList<HttpHandler *> m_handlers;
     QHash<QTcpSocket *, Connection *> m_bySocket;

@@ -9,6 +9,7 @@
  * What we need:
  *  - a TLS 1.2 server (LocalSend's https server) that rustls and current
  *    browsers accept: ECDHE-RSA with AES-GCM or ChaCha20-Poly1305;
+ *    ECDHE-ECDSA too, for connecting to a peer with an EC certificate;
  *  - a TLS 1.2 client, for a later move of outgoing requests;
  *  - RSA key generation and self-signed X.509 certificates
  *    (src/clientidentity.cpp);
@@ -99,6 +100,7 @@
 #define MBEDTLS_SSL_CLI_C
 #define MBEDTLS_SSL_PROTO_TLS1_2
 #define MBEDTLS_KEY_EXCHANGE_ECDHE_RSA_ENABLED
+#define MBEDTLS_KEY_EXCHANGE_ECDHE_ECDSA_ENABLED
 #define MBEDTLS_SSL_EXTENDED_MASTER_SECRET
 #define MBEDTLS_SSL_SERVER_NAME_INDICATION
 #define MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
