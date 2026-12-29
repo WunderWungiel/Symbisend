@@ -8,7 +8,13 @@
 #include <QtTest>
 
 #include "tlsrandom.h"
+#include "tst_identity.h"
 #include "tst_tls.h"
+
+static int run(QObject *test, int argc, char *argv[])
+{
+    return QTest::qExec(test, argc, argv);
+}
 
 int main(int argc, char *argv[])
 {
@@ -26,10 +32,10 @@ int main(int argc, char *argv[])
     int failed = 0;
     if (!TlsRandom::init())
         ++failed;
-    {
-        TestTls test;
-        failed += QTest::qExec(&test, argc, argv);
-    }
+    TestTls tls;
+    failed += run(&tls, argc, argv);
+    TestIdentity identity;
+    failed += run(&identity, argc, argv);
 
     QFile::remove(QSettings().fileName());
     QDir().rmdir(dir + QLatin1String("/Symbisend"));

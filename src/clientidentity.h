@@ -24,19 +24,16 @@ class QSslError;
 // first use (RSA-2048, self-signed, CN "LocalSend User", like the official
 // app; this takes a few seconds on a phone), and makes them the local
 // certificate of QSslConfiguration::defaultConfiguration(), so every HTTPS
-// request and QSslSocket presents it. The pair is made with mbedTLS. Built
-// with SYMBISEND_CLIENT_CERT; otherwise it does nothing.
+// request made with Qt presents it. The pair is made and checked with mbedTLS;
+// a stored one that works is never replaced, as others know us by it.
 namespace ClientIdentity {
     // Returns the certificate's fingerprint, or an empty string if there is
     // no certificate (then HTTPS peers running the Rust server reject us).
     QString install();
-    // The stored certificate and private key (PEM) for our https server
-    // (src/tlssession.cpp, mbedTLS), so peers see the certificate our
-    // fingerprint is the hash of. Read from QSettings on every platform: on
-    // a desktop build without SYMBISEND_CLIENT_CERT a test pair can be put
-    // under identity/certificate and identity/privateKey by hand. False if
-    // there is none.
-    bool serverIdentity(QByteArray *certPem, QByteArray *keyPem);
+    // The stored certificate and private key (PEM) for our own TLS
+    // (src/tlssession.h), so peers see the certificate our fingerprint is the
+    // hash of. False if there is none.
+    bool identity(QByteArray *certPem, QByteArray *keyPem);
 
 #ifndef QT_NO_OPENSSL
     // For a sslErrors() slot, before ignoreSslErrors(): whether the peer's

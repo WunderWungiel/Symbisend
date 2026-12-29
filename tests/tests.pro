@@ -14,14 +14,18 @@ include(../external/mbedtls/mbedtls.pri)
 
 SOURCES += main.cpp \
     testcerts.cpp \
+    tst_identity.cpp \
     tst_tls.cpp \
+    ../src/clientidentity.cpp \
     ../src/tlsrandom.cpp \
     ../src/tlssession.cpp \
     ../src/verification.cpp
 
 HEADERS += \
     testcerts.h \
+    tst_identity.h \
     tst_tls.h \
+    ../src/clientidentity.h \
     ../src/tlsrandom.h \
     ../src/tlssession.h \
     ../src/verification.h

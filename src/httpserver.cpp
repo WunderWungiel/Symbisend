@@ -135,7 +135,7 @@ bool HttpServer::listen(quint16 port, bool https, bool requireClientCert)
     m_requireClientCert = requireClientCert;
     if (https) {
         QByteArray certPem, keyPem;
-        if (ClientIdentity::serverIdentity(&certPem, &keyPem))
+        if (ClientIdentity::identity(&certPem, &keyPem))
             m_tlsConfig = TlsConfig::createServer(certPem, keyPem, requireClientCert);
         else
             qWarning() << "HTTP: no certificate, cannot serve https";

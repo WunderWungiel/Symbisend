@@ -7,7 +7,7 @@
 #include <QDebug>
 #include <QSettings>
 
-
+#include "tlsrandom.h"
 #include "verification.h"
 
 #ifndef QT_NO_OPENSSL
@@ -15,12 +15,23 @@
 #include <QSslCertificate>
 #include <QSslConfiguration>
 #include <QSslError>
+#include <QSslKey>
 #endif
+
+// Made and read with mbedTLS (compiled into the app), not the system libcrypto: Open C's
+// libcrypto differs between firmwares, and an export the phone's copy lacks
+// (EVP_sha256 is ordinal 2631, near the end of the SDK's table) makes the
+// loader refuse to start the app with KErrNotSupported ("Feature not supported").
+extern "C" {
+#include <mbedtls/pk.h>
+#include <mbedtls/rsa.h>
+#include <mbedtls/x509_crt.h>
+}
 
 static const char kCertKey[] = "identity/certificate";
 static const char kPrivateKeyKey[] = "identity/privateKey";
 
-bool ClientIdentity::serverIdentity(QByteArray *certPem, QByteArray *keyPem)
+bool ClientIdentity::identity(QByteArray *certPem, QByteArray *keyPem)
 {
     QSettings settings;
     *certPem = settings.value(QLatin1String(kCertKey)).toByteArray();
@@ -70,23 +81,6 @@ QString ClientIdentity::peerFingerprint(const QNetworkReply *reply)
 }
 #endif
 
-#if defined(SYMBISEND_CLIENT_CERT) && !defined(QT_NO_OPENSSL)
-#include <QSslCertificate>
-#include <QSslConfiguration>
-#include <QSslKey>
-
-#include "tlsrandom.h"
-
-// Created with mbedTLS (compiled into the app), not the system libcrypto: Open C's
-// libcrypto differs between firmwares, and an export the phone's copy lacks
-// (EVP_sha256 is ordinal 2631, near the end of the SDK's table) makes the
-// loader refuse to start the app with KErrNotSupported ("Feature not supported").
-extern "C" {
-#include <mbedtls/pk.h>
-#include <mbedtls/rsa.h>
-#include <mbedtls/x509_crt.h>
-}
-
 static bool generate(QByteArray *certPem, QByteArray *keyPem)
 {
     if (!TlsRandom::init()) {
@@ -111,7 +105,7 @@ static bool generate(QByteArray *certPem, QByteArray *keyPem)
         if ((ret = mbedtls_rsa_gen_key(mbedtls_pk_rsa(key), TlsRandom::random, TlsRandom::context(),
                                        2048, 65537)) != 0)
             break;
-        // PKCS#1 "BEGIN RSA PRIVATE KEY", as Qt's QSslKey and src/tlssession.cpp read it.
+        // PKCS#1 "BEGIN RSA PRIVATE KEY", as Qt's QSslKey reads it too.
         step = "pk_write_key_pem";
         if ((ret = mbedtls_pk_write_key_pem(&key, (unsigned char *)keyBuf.data(), keyBuf.size())) != 0)
             break;
@@ -166,43 +160,71 @@ static bool generate(QByteArray *certPem, QByteArray *keyPem)
     return ok;
 }
 
+// The certificate's fingerprint, or an empty string if mbedTLS can't use the
+// pair: it can't read one of the two, or they don't belong together.
+static QString fingerprintOfPair(const QByteArray &certPem, const QByteArray &keyPem)
+{
+    if (certPem.isEmpty() || keyPem.isEmpty())
+        return QString();
+    mbedtls_x509_crt crt;
+    mbedtls_pk_context key;
+    mbedtls_x509_crt_init(&crt);
+    mbedtls_pk_init(&key);
+    // For PEM the length counts the NUL, which constData() always has.
+    int ret = mbedtls_x509_crt_parse(&crt, (const unsigned char *)certPem.constData(),
+                                     size_t(certPem.size()) + 1);
+    if (ret == 0)
+        ret = mbedtls_pk_parse_key(&key, (const unsigned char *)keyPem.constData(),
+                                   size_t(keyPem.size()) + 1, 0, 0,
+                                   TlsRandom::random, TlsRandom::context());
+    if (ret == 0)
+        ret = mbedtls_pk_check_pair(&crt.pk, &key, TlsRandom::random, TlsRandom::context());
+    QString fingerprint;
+    if (ret == 0)
+        fingerprint = Verification::fingerprintOfDer(
+                    QByteArray((const char *)crt.raw.p, int(crt.raw.len)));
+    else
+        qWarning() << "ClientIdentity: cannot use the certificate:" << TlsRandom::errorString(ret);
+    mbedtls_x509_crt_free(&crt);
+    mbedtls_pk_free(&key);
+    return fingerprint;
+}
+
 QString ClientIdentity::install()
 {
+    // Without it a good certificate can't be read either: keep the stored one.
+    if (!TlsRandom::init())
+        return QString();
+
     QSettings settings;
     QByteArray certPem = settings.value(QLatin1String(kCertKey)).toByteArray();
     QByteArray keyPem = settings.value(QLatin1String(kPrivateKeyKey)).toByteArray();
 
-    QSslCertificate cert(certPem, QSsl::Pem);
-    QSslKey key(keyPem, QSsl::Rsa, QSsl::Pem, QSsl::PrivateKey);
-    if (cert.isNull() || key.isNull()) {
+    QString fingerprint = fingerprintOfPair(certPem, keyPem);
+    if (fingerprint.isEmpty()) {
         if (!certPem.isEmpty())
             qWarning() << "ClientIdentity: stored certificate is unusable, creating a new one";
         if (!generate(&certPem, &keyPem))
             return QString();
-        cert = QSslCertificate(certPem, QSsl::Pem);
-        key = QSslKey(keyPem, QSsl::Rsa, QSsl::Pem, QSsl::PrivateKey);
-        if (cert.isNull() || key.isNull()) {
-            qWarning() << "ClientIdentity: Qt cannot read the new certificate"
-                       << "(cert null" << cert.isNull() << ", key null" << key.isNull() << ")";
+        fingerprint = fingerprintOfPair(certPem, keyPem);
+        if (fingerprint.isEmpty())
             return QString();
-        }
         settings.setValue(QLatin1String(kCertKey), certPem);
         settings.setValue(QLatin1String(kPrivateKeyKey), keyPem);
     }
 
-    QSslConfiguration config = QSslConfiguration::defaultConfiguration();
-    config.setLocalCertificate(cert);
-    config.setPrivateKey(key);
-    QSslConfiguration::setDefaultConfiguration(config);
-
-    return Verification::fingerprintOfDer(cert.toDer());
-}
-
-#else // no client certificate support
-
-QString ClientIdentity::install()
-{
-    return QString();
-}
-
+#ifndef QT_NO_OPENSSL
+    // For the requests that still go through QNetworkAccessManager. Null if Qt
+    // can't load OpenSSL.
+    const QSslCertificate cert(certPem, QSsl::Pem);
+    const QSslKey key(keyPem, QSsl::Rsa, QSsl::Pem, QSsl::PrivateKey);
+    if (!cert.isNull() && !key.isNull()) {
+        QSslConfiguration config = QSslConfiguration::defaultConfiguration();
+        config.setLocalCertificate(cert);
+        config.setPrivateKey(key);
+        QSslConfiguration::setDefaultConfiguration(config);
+    }
 #endif
+
+    return fingerprint;
+}
