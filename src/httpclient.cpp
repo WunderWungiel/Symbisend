@@ -21,9 +21,14 @@ static const int kIdleKeepMs = 5000;
 // Between two TLS handshake steps: time for the UI (see HttpServer).
 static const int kHandshakeGapMs = 20;
 static const int kCheckIntervalMs = 200;
+// Read, encrypted and written per event loop turn: 5 ms on the 808 with
+// ChaCha20, 20 with AES.
+static const int kSendPiece = 32 * 1024;
+// No more is read while this much waits in the socket.
+static const int kMaxUnsent = 64 * 1024;
 
 HttpReply::HttpReply(HttpClient *client)
-    : QObject(client), m_client(client), m_status(0), m_error(NoError), m_finished(false)
+    : QObject(client), m_client(client), m_requestDevice(0), m_requestSize(0), m_progress(-1), m_status(0), m_error(NoError), m_finished(false)
 {
     m_timer.setSingleShot(true);
     connect(&m_timer, SIGNAL(timeout()), this, SLOT(onTimeout()));
@@ -75,7 +80,8 @@ struct HttpClient::Connection
 
     Connection()
         : id(0), socket(0), tls(0), tlsQueued(false), tlsStarted(false), port(0),
-          phase(Connecting), reply(0), headersDone(false), untilClose(false), keepAlive(false) {}
+          phase(Connecting), reply(0), reused(false), sent(0), sendDone(false),
+          sendQueued(false), answered(false), headersDone(false), untilClose(false), keepAlive(false) {}
     ~Connection() { delete tls; }
 
     quint32 id;
@@ -89,7 +95,12 @@ struct HttpClient::Connection
     Phase phase;
     QElapsedTimer since;     // when connecting began, or it became idle
     HttpReply *reply;        // 0 while idle
+    bool reused;             // reply is not its first request
+    qint64 sent;             // bytes of the body handed to the socket
+    bool sendDone;           // all of them
+    bool sendQueued;         // for onSendTimer()
     // The answer:
+    bool answered;           // something came since the request began
     QByteArray buffer;       // received, not processed yet
     bool headersDone;
     HttpBodyReader body;
@@ -113,6 +124,9 @@ HttpClient::HttpClient(QObject *parent)
     m_handshakeTimer.setSingleShot(true);
     m_handshakeTimer.setInterval(kHandshakeGapMs);
     connect(&m_handshakeTimer, SIGNAL(timeout()), this, SLOT(onHandshakeTimer()));
+    m_sendTimer.setSingleShot(true);
+    m_sendTimer.setInterval(0);
+    connect(&m_sendTimer, SIGNAL(timeout()), this, SLOT(onSendTimer()));
     m_checkTimer.setInterval(kCheckIntervalMs);
     connect(&m_checkTimer, SIGNAL(timeout()), this, SLOT(onCheckTimer()));
 }
@@ -128,10 +142,27 @@ HttpClient::~HttpClient()
 HttpReply *HttpClient::post(const QUrl &url, const QByteArray &contentType, const QByteArray &body,
                             const QString &expectedFingerprint)
 {
+    HttpReply *reply = enqueue(url, contentType, body.size(), expectedFingerprint);
+    reply->m_requestBody = body;
+    return reply;
+}
+
+HttpReply *HttpClient::post(const QUrl &url, const QByteArray &contentType, QIODevice *body, qint64 size,
+                            const QString &expectedFingerprint)
+{
+    HttpReply *reply = enqueue(url, contentType, size, expectedFingerprint);
+    reply->m_requestDevice = body;
+    body->setParent(reply);
+    return reply;
+}
+
+HttpReply *HttpClient::enqueue(const QUrl &url, const QByteArray &contentType, qint64 size,
+                               const QString &expectedFingerprint)
+{
     HttpReply *reply = new HttpReply(this);
     reply->m_url = url;
     reply->m_contentType = contentType;
-    reply->m_requestBody = body;
+    reply->m_requestSize = size;
     reply->m_expectedFingerprint = expectedFingerprint;
     // Not now: connecting can fail at once, and the caller has not connected
     // finished() yet.
@@ -156,11 +187,16 @@ void HttpClient::start(HttpReply *reply)
 {
     if (Connection *c = takeIdle(reply)) {
         c->reply = reply;
+        c->reused = true;
         c->phase = Connection::Busy;
         sendRequest(c);
         return;
     }
+    connectFor(reply);
+}
 
+void HttpClient::connectFor(HttpReply *reply)
+{
     const QUrl url = reply->m_url;
     TlsSession *tls = 0;
     if (isHttps(url)) {
@@ -194,6 +230,7 @@ void HttpClient::start(HttpReply *reply)
     c->socket->setProxy(QNetworkProxy::NoProxy);
     connect(c->socket, SIGNAL(connected()), this, SLOT(onConnected()));
     connect(c->socket, SIGNAL(readyRead()), this, SLOT(onReadyRead()));
+    connect(c->socket, SIGNAL(bytesWritten(qint64)), this, SLOT(onBytesWritten()));
     connect(c->socket, SIGNAL(error(QAbstractSocket::SocketError)), this, SLOT(onSocketError()));
     connect(c->socket, SIGNAL(disconnected()), this, SLOT(onDisconnected()));
     if (!m_checkTimer.isActive())
@@ -362,6 +399,9 @@ void HttpClient::write(Connection *c, const QByteArray &data)
 void HttpClient::sendRequest(Connection *c)
 {
     HttpReply *reply = c->reply;
+    c->sent = 0;
+    c->sendDone = false;
+    c->answered = false;
     c->buffer.clear();
     c->headersDone = false;
     c->untilClose = false;
@@ -380,9 +420,92 @@ void HttpClient::sendRequest(Connection *c)
     QByteArray request = "POST " + target + " HTTP/1.1\r\nHost: " + host + "\r\n";
     if (!reply->m_contentType.isEmpty())
         request += "Content-Type: " + reply->m_contentType + "\r\n";
-    request += "Content-Length: " + QByteArray::number(reply->m_requestBody.size())
+    request += "Content-Length: " + QByteArray::number(reply->m_requestSize)
             + "\r\nConnection: keep-alive\r\n\r\n";
-    write(c, request + reply->m_requestBody);
+    write(c, request);
+    sendMore(c);
+}
+
+// Sends the next piece of the body, if there is room for it.
+void HttpClient::sendMore(Connection *c)
+{
+    if (c->phase != Connection::Busy || c->sendDone || c->socket->bytesToWrite() >= kMaxUnsent)
+        return; // onBytesWritten() goes on
+    HttpReply *reply = c->reply;
+    const qint64 left = reply->m_requestSize - c->sent;
+    if (left > 0) {
+        const int size = int(qMin(left, qint64(kSendPiece)));
+        const QByteArray piece = reply->m_requestDevice ? reply->m_requestDevice->read(size)
+                                                        : reply->m_requestBody.mid(int(c->sent), size);
+        if (piece.isEmpty()) {
+            // Shorter than it was, or its storage is gone. The peer waits for
+            // the rest: only closing the connection tells it.
+            fail(c, HttpReply::ReadError, reply->m_requestDevice->errorString());
+            return;
+        }
+        write(c, piece);
+        c->sent += piece.size();
+    }
+    c->sendDone = c->sent == reply->m_requestSize;
+    if (!c->sendDone)
+        queueSending(c);
+}
+
+void HttpClient::queueSending(Connection *c)
+{
+    c->sendQueued = true;
+    if (!m_sendTimer.isActive())
+        m_sendTimer.start();
+}
+
+void HttpClient::onSendTimer()
+{
+    foreach (quint32 id, m_byId.keys()) {
+        Connection *c = m_byId.value(id); // a finished() slot may have ended it
+        if (!c || !c->sendQueued)
+            continue;
+        c->sendQueued = false;
+        sendMore(c);
+    }
+}
+
+void HttpClient::onBytesWritten()
+{
+    Connection *c = senderConnection();
+    if (!c || c->phase != Connection::Busy)
+        return;
+    // What waits in the socket is a little more than body bytes (TLS adds
+    // some to each record), so this is never too much.
+    if (!reportProgress(c, c->sent - c->socket->bytesToWrite()))
+        return;
+    if (!c->sendDone)
+        queueSending(c);
+}
+
+bool HttpClient::reportProgress(Connection *c, qint64 sent)
+{
+    HttpReply *reply = c->reply;
+    if (sent <= reply->m_progress || sent < 0)
+        return true;
+    const quint32 id = c->id;
+    reply->m_progress = sent;
+    emit reply->uploadProgress(sent, reply->m_requestSize);
+    return m_byId.contains(id);
+}
+
+// The peer closed a kept connection just as we used it again: it never saw
+// this request, or dropped it, so it goes out once more on a new connection.
+// False if that isn't the case. Otherwise the connection is gone.
+bool HttpClient::retry(Connection *c)
+{
+    if (!c->reused || c->answered)
+        return false;
+    HttpReply *reply = c->reply;
+    if (reply->m_requestDevice && c->sent > 0 && !reply->m_requestDevice->seek(0))
+        return false;
+    drop(c);
+    connectFor(reply);
+    return true;
 }
 
 void HttpClient::handleIncoming(Connection *c, const QByteArray &received, bool closed)
@@ -430,6 +553,8 @@ void HttpClient::handleIncoming(Connection *c, const QByteArray &received, bool 
         return;
     }
 
+    if (!data.isEmpty())
+        c->answered = true;
     if (c->buffer.isEmpty())
         c->buffer = data; // no copy
     else
@@ -446,7 +571,7 @@ void HttpClient::handleIncoming(Connection *c, const QByteArray &received, bool 
             return;
         if (c->untilClose && cleanEnd)
             complete(c, true);
-        else
+        else if (!retry(c))
             fail(c, HttpReply::RemoteClosed, why);
         return;
     }
@@ -531,11 +656,14 @@ HttpClient::Parsed HttpClient::parseHeaders(Connection *c)
 
 void HttpClient::complete(Connection *c, bool closed)
 {
+    // An answer before the whole body went out (403, say) stops the sending.
+    if (c->sendDone && !reportProgress(c, c->reply->m_requestSize))
+        return;
     HttpReply *reply = c->reply;
     c->reply = 0;
     // More than the answer, or a request not sent to its end, would get in the
     // way of the next one. Idle before finished(), whose slot may post again.
-    if (c->keepAlive && !closed && c->buffer.isEmpty() && c->socket->bytesToWrite() == 0) {
+    if (c->keepAlive && !closed && c->sendDone && c->buffer.isEmpty() && c->socket->bytesToWrite() == 0) {
         c->phase = Connection::Idle;
         c->since.start();
     } else {

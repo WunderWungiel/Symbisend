@@ -35,6 +35,14 @@ private slots:
     void deleteInFinished();
     void hugeHeaders();
     void againstHttpServer();
+    void uploadFile();
+    void uploadEmpty();
+    void uploadBoundedMemory();
+    void uploadShortFile();
+    void uploadGrownFile();
+    void earlyAnswer();
+    void staleKeepAlive();
+    void freshCloseNotRetried();
 
 private:
     TestCert m_cert;       // the peer's

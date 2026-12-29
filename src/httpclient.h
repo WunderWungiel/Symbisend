@@ -15,6 +15,7 @@
 #include <QUrl>
 
 class HttpClient;
+class QIODevice;
 class QTcpSocket;
 class TlsConfig;
 
@@ -51,6 +52,9 @@ public:
     void abort();
 
 signals:
+    // Bytes of the body the system has taken; never goes back. The last one
+    // of a body sent to its end is (total, total).
+    void uploadProgress(qint64 sent, qint64 total);
     // Exactly once, never from inside post(). The slot may delete the reply.
     void finished();
 
@@ -66,6 +70,9 @@ private:
     QUrl m_url;
     QByteArray m_contentType;
     QByteArray m_requestBody;
+    QIODevice *m_requestDevice; // instead of m_requestBody; our child
+    qint64 m_requestSize;
+    qint64 m_progress;          // last reported, -1: nothing yet
     QString m_expectedFingerprint;
     int m_status;
     QByteArray m_body;
@@ -98,6 +105,11 @@ public:
     HttpReply *post(const QUrl &url, const QByteArray &contentType, const QByteArray &body,
                     const QString &expectedFingerprint = QString());
 
+    // The same with a body of size bytes from an open device, read as it is
+    // sent. The reply takes the device over.
+    HttpReply *post(const QUrl &url, const QByteArray &contentType, QIODevice *body, qint64 size,
+                    const QString &expectedFingerprint = QString());
+
     // Closes the connections kept for later, when the network changes.
     void closeIdle();
 
@@ -108,6 +120,8 @@ private slots:
     void startQueued();
     void onConnected();
     void onReadyRead();
+    void onBytesWritten();
+    void onSendTimer();
     void onSocketError();
     void onDisconnected();
     void onHandshakeTimer();
@@ -118,12 +132,20 @@ private:
     struct Connection;
     enum Parsed { NeedMore, Complete, Broken };
 
+    HttpReply *enqueue(const QUrl &url, const QByteArray &contentType, qint64 size,
+                       const QString &expectedFingerprint);
     void start(HttpReply *reply);
+    void connectFor(HttpReply *reply);
     Connection *takeIdle(const HttpReply *reply);
     // Ends a request from outside: abort(), a timeout, or the reply's deletion.
     void cancel(HttpReply *reply);
     void queueHandshake(Connection *c);
     void sendRequest(Connection *c);
+    void sendMore(Connection *c);
+    void queueSending(Connection *c);
+    // False if a slot ended the request.
+    bool reportProgress(Connection *c, qint64 sent);
+    bool retry(Connection *c);
     void write(Connection *c, const QByteArray &data);
     void socketClosed(Connection *c);
     // Bytes from the peer; closed: no more will come.
@@ -147,6 +169,7 @@ private:
     // connects to many devices at once.
     QList<quint32> m_handshakes;
     QTimer m_handshakeTimer;
+    QTimer m_sendTimer;  // the next piece of a body, with the next event loop turn
     QTimer m_checkTimer; // connect timeouts, idle connections
     int m_connectTimeoutMs;
 };

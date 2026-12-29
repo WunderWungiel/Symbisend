@@ -3,6 +3,7 @@
 
 #include "tst_httpclient.h"
 
+#include <QBuffer>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QTimer>
@@ -340,4 +341,164 @@ void TestHttpClient::againstHttpServer()
     QCOMPARE(reply->status(), 200);
     QCOMPARE(reply->body(), QByteArray("hello"));
     QCOMPARE(handler.fingerprint, m_fingerprint);
+}
+
+static QByteArray testData(int size)
+{
+    QByteArray data(size, '\0');
+    for (int i = 0; i < size; ++i)
+        data[i] = char(i * 7 + i / 256 + i / 65536);
+    return data;
+}
+
+// A file of these bytes for post(), which takes it over.
+static QBuffer *testFile(const QByteArray &data)
+{
+    QBuffer *buffer = new QBuffer;
+    buffer->setData(data);
+    buffer->open(QIODevice::ReadOnly);
+    return buffer;
+}
+
+static const char kBinary[] = "application/octet-stream";
+
+void TestHttpClient::uploadFile()
+{
+    const int size = 3 * 1024 * 1024;
+    const QByteArray data = testData(size);
+    FakePeer peer(m_cert);
+    HttpClient client;
+    HttpReply *reply = client.post(peer.url(), kBinary, testFile(data), size, m_cert.fingerprint);
+    QSignalSpy progress(reply, SIGNAL(uploadProgress(qint64,qint64)));
+    QVERIFY(wait(reply));
+    QVERIFY2(reply->error() == HttpReply::NoError, qPrintable(reply->errorString()));
+    QCOMPARE(reply->status(), 200);
+    QCOMPARE(peer.requests.size(), 1);
+    QVERIFY(peer.requests.first().body == data);
+    QVERIFY(progress.count() > 5);
+    qint64 last = 0;
+    for (int i = 0; i < progress.count(); ++i) {
+        const qint64 sent = progress.at(i).at(0).toLongLong();
+        QVERIFY(sent >= last);
+        QCOMPARE(progress.at(i).at(1).toLongLong(), qint64(size));
+        last = sent;
+    }
+    QCOMPARE(last, qint64(size));
+}
+
+void TestHttpClient::uploadEmpty()
+{
+    FakePeer peer;
+    HttpClient client;
+    HttpReply *reply = client.post(peer.url(), kBinary, testFile(QByteArray()), 0);
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->status(), 200);
+    QCOMPARE(peer.requests.size(), 1);
+    QCOMPARE(peer.requests.first().headers.value("content-length"), QByteArray("0"));
+}
+
+void TestHttpClient::uploadBoundedMemory()
+{
+    // More than the system's socket buffers can swallow.
+    const int size = 32 * 1024 * 1024;
+    FakePeer peer;
+    peer.stopReading = true;
+    HttpClient client;
+    QBuffer *file = testFile(QByteArray(size, 'x'));
+    HttpReply *reply = client.post(peer.url(), kBinary, file, size);
+    qint64 sent = 0;
+    QSignalSpy progress(reply, SIGNAL(uploadProgress(qint64,qint64)));
+    QTest::qWait(1000);
+    QVERIFY(!reply->isFinished());
+    if (!progress.isEmpty())
+        sent = progress.last().at(0).toLongLong();
+    // What the system took is not in our memory.
+    QVERIFY2(file->pos() - sent <= 256 * 1024,
+             qPrintable(QString::fromLatin1("read %1, sent %2").arg(file->pos()).arg(sent)));
+    const qint64 before = file->pos();
+    QTest::qWait(300);
+    QCOMPARE(file->pos(), before); // it has stopped
+    QVERIFY(before < size);
+}
+
+void TestHttpClient::uploadShortFile()
+{
+    const QByteArray data = testData(100000);
+    FakePeer peer(m_cert);
+    HttpClient client;
+    HttpReply *reply = client.post(peer.url(), kBinary, testFile(data), data.size() + 10);
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->error(), HttpReply::ReadError);
+    QTest::qWait(100);
+    QCOMPARE(peer.requests.size(), 0);
+    QCOMPARE(peer.closed, 1);
+}
+
+void TestHttpClient::uploadGrownFile()
+{
+    const QByteArray data = testData(100000);
+    FakePeer peer(m_cert);
+    HttpClient client;
+    HttpReply *reply = client.post(peer.url(), kBinary, testFile(data), 70000);
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->status(), 200);
+    QCOMPARE(peer.requests.size(), 1);
+    QVERIFY(peer.requests.first().body == data.left(70000));
+    QTest::qWait(100);
+    // Nothing after it: the connection still works.
+    QVERIFY(wait(client.post(peer.url(), kJson, "{}")));
+    QCOMPARE(peer.requests.last().body, QByteArray("{}"));
+}
+
+void TestHttpClient::earlyAnswer()
+{
+    const int size = 3 * 1024 * 1024;
+    FakePeer peer(m_cert);
+    peer.answer = httpAnswer(403, "no");
+    peer.answerEarly = true;
+    HttpClient client;
+    HttpReply *reply = client.post(peer.url(), kBinary, testFile(testData(size)), size);
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->error(), HttpReply::NoError);
+    QCOMPARE(reply->status(), 403);
+    QCOMPARE(reply->body(), QByteArray("no"));
+    QVERIFY(peer.plainBytes < size);
+    QVERIFY(wait(client.post(peer.url(), kJson, "{}")));
+    QCOMPARE(peer.connections, 2);
+}
+
+void TestHttpClient::staleKeepAlive()
+{
+    const QByteArray data = testData(300000);
+    FakePeer peer(m_cert);
+    peer.closeAtRequest = 2;
+    HttpClient client;
+    QVERIFY(wait(client.post(peer.url(), kJson, "{}")));
+    QCOMPARE(peer.connections, 1);
+    HttpReply *reply = client.post(peer.url(), kBinary, testFile(data), data.size());
+    QSignalSpy progress(reply, SIGNAL(uploadProgress(qint64,qint64)));
+    QVERIFY(wait(reply));
+    QVERIFY2(reply->error() == HttpReply::NoError, qPrintable(reply->errorString()));
+    QCOMPARE(reply->status(), 200);
+    QCOMPARE(peer.connections, 2);
+    QCOMPARE(peer.requests.size(), 2);
+    QVERIFY(peer.requests.last().body == data);
+    qint64 last = 0;
+    for (int i = 0; i < progress.count(); ++i) {
+        QVERIFY(progress.at(i).at(0).toLongLong() >= last);
+        last = progress.at(i).at(0).toLongLong();
+    }
+    QCOMPARE(last, qint64(data.size()));
+}
+
+void TestHttpClient::freshCloseNotRetried()
+{
+    FakePeer peer(m_cert);
+    peer.closeAtRequest = 1;
+    HttpClient client;
+    HttpReply *reply = client.post(peer.url(), kJson, "{}");
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->error(), HttpReply::RemoteClosed);
+    QTest::qWait(100);
+    QCOMPARE(peer.connections, 1);
 }

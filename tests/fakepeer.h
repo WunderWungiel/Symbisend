@@ -43,11 +43,17 @@ public:
     QByteArray answer;     // to every request; 200 "ok" by default
     bool silent;           // accept connections, never send anything
     bool closeAfterAnswer;
+    bool answerEarly;      // right after the headers; the rest is ignored
+    bool stopReading;      // take nothing more from connections made from now on
+    int closeAtRequest;    // drop the connection when the headers of this request
+                           // (counted from 1, over all connections) are in
 
     // What came in.
     int connections;
     QList<Request> requests;
     int plainBytes;        // request bytes, after decryption
+    int started;           // requests whose headers came in
+    int closed;            // connections that ended
 
 private slots:
     void onNewConnection();
