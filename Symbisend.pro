@@ -78,6 +78,7 @@ SOURCES += main.cpp \
     src/deviceinfo.cpp \
     src/peermodel.cpp \
     src/networkmanager.cpp \
+    src/httpbody.cpp \
     src/httpserver.cpp \
     src/multicastreceiver.cpp \
     src/discovery.cpp \
@@ -108,6 +109,7 @@ HEADERS += \
     src/deviceinfo.h \
     src/peermodel.h \
     src/networkmanager.h \
+    src/httpbody.h \
     src/httpserver.h \
     src/multicastreceiver.h \
     src/discovery.h \

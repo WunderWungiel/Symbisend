@@ -172,7 +172,6 @@ private:
     void process(Connection *c);
     bool parseHeaders(Connection *c);
     bool readBody(Connection *c);
-    bool takeBodyPiece(Connection *c, QByteArray *piece, bool *complete);
     void sendResponse(Connection *c, const HttpResponse &response);
     void awaitNextRequest(Connection *c);
     void closeGracefully(Connection *c);

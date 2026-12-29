@@ -9,6 +9,7 @@
 #include <QUrl>
 
 #include "clientidentity.h"
+#include "httpbody.h"
 #include "json.h"
 #include "tlssession.h"
 
@@ -74,12 +75,10 @@ struct HttpServer::Connection
     // Idle: answered, kept alive for the client's next request.
     // Answered: closing, the client gets nothing more.
     enum Phase { Headers, Body, Waiting, Idle, Answered };
-    enum ChunkState { ChunkSize, ChunkData, ChunkDataEnd, Trailer };
 
     Connection()
         : id(0), socket(0), tls(0), tlsQueued(false), tlsStarted(false), phase(Headers),
-          handler(0), streaming(false), maxBodySize(0), chunked(false), chunkState(ChunkSize),
-          remaining(0), keepAlive(false) {}
+          handler(0), streaming(false), maxBodySize(0), keepAlive(false) {}
     ~Connection() { delete tls; }
 
     quint32 id;
@@ -95,9 +94,7 @@ struct HttpServer::Connection
     HttpHandler *handler;    // 0 until the headers are in
     bool streaming;          // body goes to handler->bodyData()
     int maxBodySize;         // buffered bodies: handler->maxBufferedBodySize()
-    bool chunked;            // Transfer-Encoding: chunked
-    ChunkState chunkState;
-    qint64 remaining;        // body bytes left (Content-Length), or of the current chunk
+    HttpBodyReader body;
     QDateTime lastActivity;
     bool keepAlive;          // may serve another request after this one
 };
@@ -480,14 +477,18 @@ bool HttpServer::parseHeaders(Connection *c)
     }
     c->keepAlive = http11 && !req.headers.value("connection").toLower().contains("close");
 
-    c->chunked = req.headers.value("transfer-encoding").toLower().contains("chunked");
-    if (!c->chunked) {
+    const bool chunked = req.headers.value("transfer-encoding").toLower().contains("chunked");
+    qint64 length = 0;
+    if (chunked) {
+        c->body.startChunked();
+    } else {
         bool ok = false;
-        c->remaining = req.headers.value("content-length", "0").toLongLong(&ok);
-        if (!ok || c->remaining < 0) {
+        length = req.headers.value("content-length", "0").toLongLong(&ok);
+        if (!ok || length < 0) {
             sendResponse(c, HttpResponse::message(400, QLatin1String("Invalid Content-Length")));
             return false;
         }
+        c->body.startLength(length);
     }
 
     foreach (HttpHandler *h, m_handlers) {
@@ -503,7 +504,7 @@ bool HttpServer::parseHeaders(Connection *c)
     c->streaming = c->handler->streamsBody(req);
     if (!c->streaming) {
         c->maxBodySize = c->handler->maxBufferedBodySize(req);
-        if (!c->chunked && c->remaining > c->maxBodySize) {
+        if (!chunked && length > c->maxBodySize) {
             sendResponse(c, HttpResponse::message(413, QLatin1String("Request too large")));
             return false;
         }
@@ -534,7 +535,7 @@ bool HttpServer::readBody(Connection *c)
     for (;;) {
         QByteArray piece;
         bool complete = false;
-        if (!takeBodyPiece(c, &piece, &complete)) {
+        if (!c->body.take(&c->buffer, &piece, &complete)) {
             sendResponse(c, HttpResponse::message(400, QLatin1String("Invalid chunked body")));
             return false;
         }
@@ -572,88 +573,6 @@ bool HttpServer::readBody(Connection *c)
     if (r.status != 0)
         sendResponse(c, r);
     return true;
-}
-
-// Takes the next piece of body data out of the buffer (possibly empty: more
-// data needed). *complete once the whole body was taken. False if the
-// chunked framing is broken.
-bool HttpServer::takeBodyPiece(Connection *c, QByteArray *piece, bool *complete)
-{
-    *complete = false;
-    if (!c->chunked) {
-        if (c->remaining > 0 && !c->buffer.isEmpty()) {
-            if (c->buffer.size() <= c->remaining) {
-                *piece = c->buffer; // the usual case: no copy
-                c->buffer.clear();
-            } else {
-                *piece = c->buffer.left(int(c->remaining));
-                c->buffer.remove(0, piece->size());
-            }
-            c->remaining -= piece->size();
-        }
-        *complete = c->remaining == 0;
-        return true;
-    }
-
-    for (;;) {
-        switch (c->chunkState) {
-        case Connection::ChunkSize: {
-            const int eol = c->buffer.indexOf("\r\n");
-            if (eol < 0)
-                return c->buffer.size() <= 1024; // a size line is short
-            QByteArray line = c->buffer.left(eol);
-            c->buffer.remove(0, eol + 2);
-            const int ext = line.indexOf(';');
-            if (ext >= 0)
-                line.truncate(ext);
-            bool ok = false;
-            const qint64 size = line.trimmed().toLongLong(&ok, 16);
-            if (!ok || size < 0)
-                return false;
-            if (size == 0) {
-                c->chunkState = Connection::Trailer;
-            } else {
-                c->remaining = size;
-                c->chunkState = Connection::ChunkData;
-            }
-            break;
-        }
-        case Connection::ChunkData: {
-            if (c->buffer.isEmpty())
-                return true;
-            if (c->buffer.size() <= c->remaining) {
-                *piece = c->buffer;
-                c->buffer.clear();
-            } else {
-                *piece = c->buffer.left(int(c->remaining));
-                c->buffer.remove(0, piece->size());
-            }
-            c->remaining -= piece->size();
-            if (c->remaining == 0)
-                c->chunkState = Connection::ChunkDataEnd;
-            return true;
-        }
-        case Connection::ChunkDataEnd:
-            if (c->buffer.size() < 2)
-                return true;
-            if (!c->buffer.startsWith("\r\n"))
-                return false;
-            c->buffer.remove(0, 2);
-            c->chunkState = Connection::ChunkSize;
-            break;
-        case Connection::Trailer: {
-            const int eol = c->buffer.indexOf("\r\n");
-            if (eol < 0)
-                return c->buffer.size() <= kMaxHeaderSize;
-            c->buffer.remove(0, eol + 2);
-            if (eol == 0) {
-                *complete = true;
-                return true;
-            }
-            break;
-        }
-        }
-    }
 }
 
 static QByteArray reasonPhrase(int status)
@@ -707,9 +626,7 @@ void HttpServer::awaitNextRequest(Connection *c)
     c->handler = 0;
     c->streaming = false;
     c->maxBodySize = 0;
-    c->chunked = false;
-    c->chunkState = Connection::ChunkSize;
-    c->remaining = 0;
+    c->body = HttpBodyReader();
     c->keepAlive = false;
     c->buffer.clear();
     c->lastActivity = QDateTime::currentDateTime();

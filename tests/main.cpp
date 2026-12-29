@@ -8,6 +8,7 @@
 #include <QtTest>
 
 #include "tlsrandom.h"
+#include "tst_httpbody.h"
 #include "tst_identity.h"
 #include "tst_tls.h"
 
@@ -34,6 +35,8 @@ int main(int argc, char *argv[])
         ++failed;
     TestTls tls;
     failed += run(&tls, argc, argv);
+    TestHttpBody httpBody;
+    failed += run(&httpBody, argc, argv);
     TestIdentity identity;
     failed += run(&identity, argc, argv);
 
