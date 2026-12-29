@@ -7,20 +7,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QRegExp>
 #include <QStringList>
 #include <QUrl>
 #include <QUuid>
-#ifndef QT_NO_OPENSSL
-#include <QSslError>
-#endif
 
-#include "clientidentity.h"
 #include "favoritesmodel.h"
 #include "historymodel.h"
+#include "httpclient.h"
 #include "i18n.h"
 #include "json.h"
 #include "networkmanager.h"
@@ -51,6 +45,8 @@ static const int kMaxPinAttempts = 3;
 // We cancelled: how long uploads may stay open while our /cancel reaches the
 // sender. Enough for a TLS handshake on the phone.
 static const int kDrainTimeoutMs = 5000;
+// For the /cancel itself.
+static const int kCancelTimeoutMs = 10000;
 // Uploads of one file, for a sender retrying after a checksum mismatch.
 static const int kMaxUploadAttempts = 3;
 // Like the official app (maxMessagePreviewBytes): a longer text preview isn't
@@ -67,12 +63,12 @@ static QString route(const HttpRequest &request)
 
 Receiver::Receiver(HttpServer *server, Settings *settings, NetworkManager *network,
                    WebShare *webShare, HistoryModel *history, FavoritesModel *favorites,
-                   QObject *parent)
+                   HttpClient *http, QObject *parent)
     : QObject(parent),
       m_server(server), m_settings(settings), m_network(network), m_webShare(webShare),
       m_history(history), m_favorites(favorites),
       m_offeredFiles(new ReceiveFilesModel(this)),
-      m_nam(new QNetworkAccessManager(this)),
+      m_http(http),
       m_state(QLatin1String("idle")),
       m_peerHttps(false),
       m_peerPort(0),
@@ -99,10 +95,6 @@ Receiver::Receiver(HttpServer *server, Settings *settings, NetworkManager *netwo
         connect(m_webShare, SIGNAL(receiveActiveChanged()), this, SLOT(clearPinAttempts()));
         connect(m_webShare, SIGNAL(pinChanged()), this, SLOT(clearPinAttempts()));
     }
-#ifndef QT_NO_OPENSSL
-    connect(m_nam, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)),
-            this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
-#endif
 }
 
 Receiver::~Receiver()
@@ -870,33 +862,23 @@ bool Receiver::notifySender()
     u.setPath(QLatin1String(kRoutePrefix) + QLatin1String("cancel"));
     u.addEncodedQueryItem("sessionId", QUrl::toPercentEncoding(m_sessionId));
     qDebug() << "Receiver: telling" << m_peerAlias << "that session" << m_sessionId << "is cancelled";
-    // Same access point as discovery (no connection dialog).
-    m_nam->setConfiguration(m_network->configuration());
-    m_nam->setNetworkAccessible(QNetworkAccessManager::Accessible);
-    QNetworkReply *reply = m_nam->post(QNetworkRequest(u), QByteArray());
-    reply->setProperty("fingerprint", m_peerFingerprint); // for onSslErrors()
+    HttpReply *reply = m_http->post(u, QByteArray(), QByteArray(),
+                                    m_peerHttps ? m_peerFingerprint : QString());
+    reply->setTimeout(kCancelTimeoutMs);
     connect(reply, SIGNAL(finished()), this, SLOT(onCancelSent()));
     return true;
 }
 
 void Receiver::onCancelSent()
 {
-    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    HttpReply *reply = qobject_cast<HttpReply *>(sender());
     if (!reply)
         return;
+    if (reply->error() == HttpReply::CertificateRejected)
+        qWarning() << "Receiver: certificate of" << reply->url().host() << "rejected:"
+                   << reply->errorString();
     reply->deleteLater();
     dropDraining();
-}
-
-void Receiver::onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors)
-{
-    // Self-signed, like every LocalSend certificate: pinned to the sender's.
-    QString why;
-    if (!ClientIdentity::acceptPeer(errors, reply->property("fingerprint").toString(), &why)) {
-        qWarning() << "Receiver: certificate of" << reply->url().host() << "rejected:" << why;
-        return; // the handshake fails, nothing is sent
-    }
-    reply->ignoreSslErrors();
 }
 
 void Receiver::dropDraining()

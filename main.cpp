@@ -21,6 +21,7 @@
 #include "src/foldermodel.h"
 #include "src/gallerymodel.h"
 #include "src/historymodel.h"
+#include "src/httpclient.h"
 #include "src/favoritesmodel.h"
 #include "src/sender.h"
 #include "src/receiver.h"
@@ -69,13 +70,16 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     favorites.watchPeers(&peers);
     peers.watchFavorites(&favorites);
     NetworkManager network;
+    // Everything we send goes through it.
+    HttpClient httpClient;
     // Also picks http/https for the server (settings.encryption, webShare.encrypted).
     Discovery discovery(&device, &peers, &favorites, &network, &settings);
     Sender sender(&device, &peers, &favorites, &selection, &network, &discovery, &settings);
     // Serves / and /i18n.json (the browser pages) on discovery's HTTP server.
     WebShare webShare(&discovery, &settings, &network, &device);
     // Serves prepare-upload/upload/cancel on discovery's HTTP server.
-    Receiver receiver(discovery.httpServer(), &settings, &network, &webShare, &history, &favorites);
+    Receiver receiver(discovery.httpServer(), &settings, &network, &webShare, &history, &favorites,
+                      &httpClient);
     // A receiver cancelling what we send arrives at our server, like any /cancel.
     QObject::connect(&receiver, SIGNAL(cancelReceived(QString,QString)),
                      &sender, SLOT(onCancelReceived(QString,QString)));

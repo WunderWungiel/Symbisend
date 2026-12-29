@@ -16,12 +16,10 @@
 #include "httpserver.h"
 
 class QFile;
-class QNetworkAccessManager;
-class QNetworkReply;
-class QSslError;
 class Sha256Hash;
 class FavoritesModel;
 class HistoryModel;
+class HttpClient;
 class NetworkManager;
 class ReceiveFilesModel;
 class Settings;
@@ -114,7 +112,7 @@ public:
     // favorites (may be 0) is for settings.quickSaveFromFavorites.
     Receiver(HttpServer *server, Settings *settings, NetworkManager *network,
              WebShare *webShare, HistoryModel *history, FavoritesModel *favorites,
-             QObject *parent = 0);
+             HttpClient *http, QObject *parent = 0);
     ~Receiver();
 
     QString state() const { return m_state; }
@@ -181,7 +179,6 @@ private slots:
     void onTick();
     void onOnlineChanged();
     void onCancelSent();
-    void onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors);
     void dropDraining();
     void clearPinAttempts();
     void runFolderPicker();
@@ -241,7 +238,7 @@ private:
     HistoryModel *m_history;
     FavoritesModel *m_favorites;
     ReceiveFilesModel *m_offeredFiles;
-    QNetworkAccessManager *m_nam;     // only for the /cancel to the sender
+    HttpClient *m_http;               // only for the /cancel to the sender
 
     QString m_state;
     QString m_errorText;
