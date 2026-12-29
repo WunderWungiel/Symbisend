@@ -10,14 +10,6 @@
 #include "tlsrandom.h"
 #include "verification.h"
 
-#ifndef QT_NO_OPENSSL
-#include <QNetworkReply>
-#include <QSslCertificate>
-#include <QSslConfiguration>
-#include <QSslError>
-#include <QSslKey>
-#endif
-
 // Made and read with mbedTLS (compiled into the app), not the system libcrypto: Open C's
 // libcrypto differs between firmwares, and an export the phone's copy lacks
 // (EVP_sha256 is ordinal 2631, near the end of the SDK's table) makes the
@@ -38,48 +30,6 @@ bool ClientIdentity::identity(QByteArray *certPem, QByteArray *keyPem)
     *keyPem = settings.value(QLatin1String(kPrivateKeyKey)).toByteArray();
     return !certPem->isEmpty() && !keyPem->isEmpty();
 }
-
-#ifndef QT_NO_OPENSSL
-bool ClientIdentity::acceptPeer(const QList<QSslError> &errors, const QString &expectedFingerprint,
-                                QString *why)
-{
-    // Like the official app's verify_cert_from_der: the certificate must be in
-    // its validity period and correctly self-signed. That it is self-signed,
-    // untrusted, or not issued for the IP is normal for LocalSend.
-    QSslCertificate cert;
-    foreach (const QSslError &e, errors) {
-        switch (e.error()) {
-        case QSslError::CertificateSignatureFailed:
-        case QSslError::CertificateNotYetValid:
-        case QSslError::CertificateExpired:
-            *why = e.errorString();
-            return false;
-        default:
-            break;
-        }
-        if (cert.isNull() && !e.certificate().isNull())
-            cert = e.certificate();
-    }
-    if (expectedFingerprint.isEmpty())
-        return true;
-    if (cert.isNull()) {
-        *why = QLatin1String("no certificate to check the fingerprint against");
-        return false;
-    }
-    const QString actual = Verification::fingerprintOfDer(cert.toDer());
-    if (actual != expectedFingerprint.toUpper()) {
-        *why = QString::fromLatin1("certificate fingerprint mismatch: expected %1, got %2")
-                .arg(expectedFingerprint.toUpper(), actual);
-        return false;
-    }
-    return true;
-}
-
-QString ClientIdentity::peerFingerprint(const QNetworkReply *reply)
-{
-    return Verification::fingerprintOfDer(reply->sslConfiguration().peerCertificate().toDer());
-}
-#endif
 
 static bool generate(QByteArray *certPem, QByteArray *keyPem)
 {
@@ -105,7 +55,7 @@ static bool generate(QByteArray *certPem, QByteArray *keyPem)
         if ((ret = mbedtls_rsa_gen_key(mbedtls_pk_rsa(key), TlsRandom::random, TlsRandom::context(),
                                        2048, 65537)) != 0)
             break;
-        // PKCS#1 "BEGIN RSA PRIVATE KEY", as Qt's QSslKey reads it too.
+        // PKCS#1 "BEGIN RSA PRIVATE KEY".
         step = "pk_write_key_pem";
         if ((ret = mbedtls_pk_write_key_pem(&key, (unsigned char *)keyBuf.data(), keyBuf.size())) != 0)
             break;
@@ -212,19 +162,6 @@ QString ClientIdentity::install()
         settings.setValue(QLatin1String(kCertKey), certPem);
         settings.setValue(QLatin1String(kPrivateKeyKey), keyPem);
     }
-
-#ifndef QT_NO_OPENSSL
-    // For the requests that still go through QNetworkAccessManager. Null if Qt
-    // can't load OpenSSL.
-    const QSslCertificate cert(certPem, QSsl::Pem);
-    const QSslKey key(keyPem, QSsl::Rsa, QSsl::Pem, QSsl::PrivateKey);
-    if (!cert.isNull() && !key.isNull()) {
-        QSslConfiguration config = QSslConfiguration::defaultConfiguration();
-        config.setLocalCertificate(cert);
-        config.setPrivateKey(key);
-        QSslConfiguration::setDefaultConfiguration(config);
-    }
-#endif
 
     return fingerprint;
 }

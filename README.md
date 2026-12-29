@@ -29,13 +29,10 @@ Not yet implemented: *Share via link* (sending to a browser).
 - Symbian: a Symbian^3, Anna or Belle phone with Qt 4.7.4 or later and Qt Quick
   Components 1.1 (tested on the Nokia 808 PureView, Belle, Qt 4.8).
 - MeeGo Harmattan: a Nokia N9 or N950 with MeeGo 1.2.
-- The [Qt TLS patch](https://nnproject.cc/qtls) (OpenSSL 1.0.2u for Qt), which gives Qt
-  apps TLS 1.2. Without it Symbisend can't open encrypted connections to other devices,
-  because the official apps require TLS 1.2, so sending and looking for devices fail.
-  Receiving still works (Symbisend's server has its own TLS).
-  The *system* [TLS patch](https://nnproject.cc/tls) is for native and Java apps and
-  isn't needed.
 - The phone and the other device on the same Wi-Fi network.
+
+No TLS patch is needed: Symbisend brings its own TLS 1.2 (mbedTLS) for both sending and
+receiving.
 
 ## Building
 
@@ -96,9 +93,10 @@ Symbisend logs heavily. Check the in-app **Log** page, or the log file in `F:/do
 
 ## For developers
 
-- `src/` – C++ core (networking, discovery, HTTP/TLS server, sender, receiver, models).
+- `src/` – C++ core (networking, discovery, HTTP/TLS client and server, sender, receiver, models).
 - `qml/symbian/`, `qml/harmattan/` – the UI of each platform; `qml/common/` – what they share
   (images). Compiled into the binary through `qml-<folder>.qrc`.
+- `tests/` – tests for the PC (TLS, HTTP client, certificate): `run_tests.bat`.
 - `docs/qml-api.md` – the interface between C++ and QML.
 - `CLAUDE.md` – architecture and platform constraints in more detail.
 
@@ -111,8 +109,8 @@ Symbisend is free software, licensed under the
 
 These keep their own licenses; see [`NOTICE`](NOTICE) for details.
 
-- [mbedTLS](https://github.com/Mbed-TLS/mbedtls) 3.6 LTS (Apache-2.0) – server-side TLS,
-  `external/mbedtls/`.
+- [mbedTLS](https://github.com/Mbed-TLS/mbedtls) 3.6 LTS (Apache-2.0) – TLS for sending
+  and receiving, `external/mbedtls/`.
 - [QR Code generator](https://github.com/nayuki/QR-Code-generator) by Project Nayuki
   (MIT) – `external/qrcodegen/`.
 - LocalSend web pages and logo (Apache-2.0, © the LocalSend authors) – `web/`.

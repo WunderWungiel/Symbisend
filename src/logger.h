@@ -38,8 +38,7 @@ private:
 // show them on the Log page, and optionally writes them to a log file (off by
 // default; Settings::debugLogging turns it on).
 //
-// The message handler may be called from any thread (Qt 4.8 runs
-// QNetworkAccessManager's HTTP code in a worker thread), so new lines are
+// The message handler may be called from any thread, so new lines are
 // queued under a mutex and moved into the model from the GUI thread only,
 // batched so the log page does not re-layout on every single line.
 class Logger : public QObject

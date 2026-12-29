@@ -10,7 +10,7 @@
  *  - a TLS 1.2 server (LocalSend's https server) that rustls and current
  *    browsers accept: ECDHE-RSA with AES-GCM or ChaCha20-Poly1305;
  *    ECDHE-ECDSA too, for connecting to a peer with an EC certificate;
- *  - a TLS 1.2 client, for a later move of outgoing requests;
+ *  - a TLS 1.2 client, for everything we send (src/httpclient.cpp);
  *  - RSA key generation and self-signed X.509 certificates
  *    (src/clientidentity.cpp);
  *  - SHA-256 for the certificate fingerprint.
