@@ -73,7 +73,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     // Everything we send goes through it.
     HttpClient httpClient;
     // Also picks http/https for the server (settings.encryption, webShare.encrypted).
-    Discovery discovery(&device, &peers, &favorites, &network, &settings);
+    Discovery discovery(&device, &peers, &favorites, &network, &settings, &httpClient);
     Sender sender(&device, &peers, &favorites, &selection, &network, &discovery, &settings);
     // Serves / and /i18n.json (the browser pages) on discovery's HTTP server.
     WebShare webShare(&discovery, &settings, &network, &device);

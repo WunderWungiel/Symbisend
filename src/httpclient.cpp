@@ -122,7 +122,7 @@ static int portOf(const QUrl &url)
 }
 
 HttpClient::HttpClient(QObject *parent)
-    : QObject(parent), m_nextId(1), m_connectTimeoutMs(kConnectTimeoutMs)
+    : QObject(parent), m_nextId(1), m_connectTimeoutMs(kConnectTimeoutMs), m_accessible(true)
 {
     m_handshakeTimer.setSingleShot(true);
     m_handshakeTimer.setInterval(kHandshakeGapMs);
@@ -200,6 +200,10 @@ void HttpClient::start(HttpReply *reply)
 
 void HttpClient::connectFor(HttpReply *reply)
 {
+    if (!m_accessible) {
+        reply->finish(HttpReply::ConnectFailed, QLatin1String("offline"));
+        return;
+    }
     const QUrl url = reply->m_url;
     TlsSession *tls = 0;
     if (isHttps(url)) {
@@ -270,6 +274,13 @@ void HttpClient::cancel(HttpReply *reply)
             return;
         }
     }
+}
+
+void HttpClient::setAccessible(bool accessible)
+{
+    m_accessible = accessible;
+    if (!accessible)
+        closeIdle();
 }
 
 void HttpClient::closeIdle()

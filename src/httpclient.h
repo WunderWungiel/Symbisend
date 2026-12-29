@@ -110,6 +110,9 @@ public:
     HttpReply *post(const QUrl &url, const QByteArray &contentType, QIODevice *body, qint64 size,
                     const QString &expectedFingerprint = QString());
 
+    // While false (offline), requests fail at once: a socket could open the
+    // system's connection dialog. True at first.
+    void setAccessible(bool accessible);
     // Closes the connections kept for later, when the network changes.
     void closeIdle();
 
@@ -172,6 +175,7 @@ private:
     QTimer m_sendTimer;  // the next piece of a body, with the next event loop turn
     QTimer m_checkTimer; // connect timeouts, idle connections
     int m_connectTimeoutMs;
+    bool m_accessible;
 };
 
 #endif // HTTPCLIENT_H

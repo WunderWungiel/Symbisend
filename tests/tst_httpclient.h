@@ -28,6 +28,7 @@ private slots:
     void pinMismatch();
     void refused();
     void refusedQuietly();
+    void offline();
     void httpsToHttpServer();
     void silentPeer();
     void connectTimeout();

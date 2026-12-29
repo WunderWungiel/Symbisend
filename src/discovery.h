@@ -9,16 +9,15 @@
 #include <QHash>
 #include <QHostAddress>
 #include <QList>
-#include <QNetworkAccessManager>
 #include <QTimer>
 #include <QUdpSocket>
 
 #include "httpserver.h"
 
-class QNetworkReply;
-class QSslError;
 class DeviceInfo;
 class FavoritesModel;
+class HttpClient;
+class HttpReply;
 class PeerModel;
 class NetworkManager;
 class MulticastReceiver;
@@ -45,7 +44,8 @@ class Discovery : public QObject, public HttpHandler
 
 public:
     Discovery(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
-              NetworkManager *network, Settings *settings, QObject *parent = 0);
+              NetworkManager *network, Settings *settings, HttpClient *http,
+              QObject *parent = 0);
 
     bool isScanning() const { return m_scanning; }
     int scanProgress() const;
@@ -106,10 +106,8 @@ signals:
 
 private slots:
     void onOnlineChanged();
-    void onNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible);
     void onDatagram(const QByteArray &data, const QHostAddress &sender, quint16 senderPort);
-    void onReplyFinished(QNetworkReply *reply);
-    void onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors);
+    void onReplyFinished();
     void onScanTick();
     void sendAnnouncement();
     void onAliasChanged();
@@ -149,7 +147,6 @@ private:
     void startMulticast();
     void scheduleHeal();
     void abortJobs();
-    static void abortReply(QNetworkReply *reply);
     void startJob(JobKind kind, const QString &ip, int port, const QString &protocol,
                   const QString &expectedFingerprint = QString(),
                   bool udpFallback = false, const QString &announcer = QString(),
@@ -169,9 +166,9 @@ private:
     MulticastReceiver *m_multicast;
     // Sends announcements. Recreated for every connection (see onOnlineChanged()).
     QUdpSocket *m_udp;
-    QNetworkAccessManager *m_nam;
+    HttpClient *m_http;
 
-    QHash<QNetworkReply *, Job> m_jobs;
+    QHash<HttpReply *, Job> m_jobs;
     // fingerprint -> when we started answering its multicast; a failed answer
     // is removed, so the next message of the burst tries again.
     QHash<QString, QDateTime> m_recentReplies;

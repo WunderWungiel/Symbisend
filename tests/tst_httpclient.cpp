@@ -211,6 +211,24 @@ void TestHttpClient::refusedQuietly()
     QCOMPARE(g_warnings, 0);
 }
 
+void TestHttpClient::offline()
+{
+    FakePeer peer;
+    HttpClient client;
+    QVERIFY(wait(client.post(peer.url(), kJson, "{}")));
+    client.setAccessible(false);
+    HttpReply *reply = client.post(peer.url(), kJson, "{}");
+    QVERIFY(!reply->isFinished());
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->error(), HttpReply::ConnectFailed);
+    QCOMPARE(peer.connections, 1); // nor was the kept connection used
+    QCOMPARE(peer.requests.size(), 1);
+    client.setAccessible(true);
+    reply = client.post(peer.url(), kJson, "{}");
+    QVERIFY(wait(reply));
+    QCOMPARE(reply->status(), 200);
+}
+
 void TestHttpClient::httpsToHttpServer()
 {
     FakePeer peer; // http

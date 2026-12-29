@@ -6,18 +6,12 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QEvent>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QStringList>
 #include <QUrl>
-#ifndef QT_NO_OPENSSL
-#include <QSslError>
-#endif
 
-#include "clientidentity.h"
 #include "deviceinfo.h"
 #include "favoritesmodel.h"
+#include "httpclient.h"
 #include "i18n.h"
 #include "json.h"
 #include "multicastreceiver.h"
@@ -38,8 +32,6 @@ static const int kDiscoverGraceMs = 1000;
 static const int kAnnounceDelay1Ms = 100;
 static const int kAnnounceDelay2Ms = 500;
 static const int kAnnounceDelay3Ms = 2000;
-// How long past its deadline a request may take to report finished().
-static const int kStuckJobGraceMs = 5000;
 // An announcement is sent as a burst of 3 (see announce()). The official app
 // answers every message; a TLS handshake costs a phone more, so the rest of a
 // burst is skipped while a register is running or after it succeeded.
@@ -50,14 +42,15 @@ static const int kHealMinDelayMs = 5000;
 static const int kHealMaxDelayMs = 300000;
 
 Discovery::Discovery(DeviceInfo *device, PeerModel *peers, FavoritesModel *favorites,
-                     NetworkManager *network, Settings *settings, QObject *parent)
+                     NetworkManager *network, Settings *settings, HttpClient *http,
+                     QObject *parent)
     : QObject(parent),
       m_device(device), m_peers(peers), m_favorites(favorites), m_network(network),
       m_settings(settings),
       m_server(new HttpServer(this)),
       m_multicast(new MulticastReceiver(this)),
       m_udp(0),
-      m_nam(new QNetworkAccessManager(this)),
+      m_http(http),
       m_scanTotal(0), m_scanDone(0), m_activeScanJobs(0), m_activeFavoriteJobs(0),
       m_nextLookUpId(0), m_scanning(false), m_confirmed(false), m_serverEnabled(true),
       m_linkActive(false), m_linkEncrypted(false), m_healDelayMs(kHealMinDelayMs)
@@ -76,13 +69,7 @@ Discovery::Discovery(DeviceInfo *device, PeerModel *peers, FavoritesModel *favor
             this, SLOT(onDatagram(QByteArray,QHostAddress,quint16)));
     connect(m_multicast, SIGNAL(failed()), this, SLOT(onMulticastFailed()));
     connect(m_server, SIGNAL(probeFailed()), this, SLOT(onServerDead()));
-    connect(m_nam, SIGNAL(finished(QNetworkReply*)), this, SLOT(onReplyFinished(QNetworkReply*)));
-    connect(m_nam, SIGNAL(networkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)),
-            this, SLOT(onNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility)));
-#ifndef QT_NO_OPENSSL
-    connect(m_nam, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)),
-            this, SLOT(onSslErrors(QNetworkReply*,QList<QSslError>)));
-#endif
+    m_http->setAccessible(m_network->isOnline());
     m_tickTimer.setInterval(500);
     connect(&m_tickTimer, SIGNAL(timeout()), this, SLOT(onScanTick()));
     m_graceTimer.setSingleShot(true);
@@ -176,8 +163,8 @@ void Discovery::onOnlineChanged()
     }
     // (Re)bind everything to the new connection: sockets created on the old
     // one are dead on Symbian even if they still report being open.
-    m_nam->setConfiguration(m_network->configuration());
-    m_nam->setNetworkAccessible(QNetworkAccessManager::Accessible);
+    m_http->closeIdle();
+    m_http->setAccessible(true);
     resetUdpSocket(true);
     if (m_serverEnabled)
         startListening();
@@ -314,25 +301,11 @@ void Discovery::onAliasChanged()
         announce();
 }
 
-// The access manager follows its own session to our access point and is
-// usually the first to notice the link going down. Drop the pending requests
-// right away: Qt 4.8 fails a request that once waited for that session both
-// with a session error and with the socket error, which it reports as
-// "QNetworkReplyImplPrivate::error: Internal problem, this method must only
-// be called once" - once per request.
-void Discovery::onNetworkAccessibleChanged(QNetworkAccessManager::NetworkAccessibility accessible)
-{
-    if (accessible == QNetworkAccessManager::NotAccessible && !m_jobs.isEmpty()) {
-        qWarning() << "Discovery: network not accessible - stopping scan";
-        abortJobs();
-    }
-}
-
 void Discovery::stopAll()
 {
-    // Requests made while offline fail at once instead of making the access
-    // manager reopen its session (and possibly show a connection dialog).
-    m_nam->setNetworkAccessible(QNetworkAccessManager::NotAccessible);
+    // Requests made while offline fail at once instead of possibly showing a
+    // connection dialog. This also closes the connections kept for later.
+    m_http->setAccessible(false);
     stopListening();
     abortJobs();
     resetUdpSocket(false);
@@ -345,10 +318,7 @@ void Discovery::abortJobs()
 {
     // abort() emits finished() synchronously; with m_jobs already cleared
     // onReplyFinished() only deletes the replies (no retries, no UDP replies).
-    // A reply that can't be aborted (it already failed) is deleted here, or
-    // it would leak with its connection if it never reports finished();
-    // deleteLater() twice is harmless if it does.
-    QList<QNetworkReply *> replies = m_jobs.keys();
+    QList<HttpReply *> replies = m_jobs.keys();
     QList<quint32> lookUpIds;
     QStringList lookUpIps;
     foreach (const Job &job, m_jobs) {
@@ -358,10 +328,8 @@ void Discovery::abortJobs()
         }
     }
     m_jobs.clear();
-    foreach (QNetworkReply *reply, replies) {
-        abortReply(reply);
-        reply->deleteLater();
-    }
+    foreach (HttpReply *reply, replies)
+        reply->abort();
 
     m_scanQueue.clear();
     m_activeScanJobs = 0;
@@ -375,15 +343,6 @@ void Discovery::abortJobs()
     for (int i = 0; i < lookUpIds.size(); ++i)
         emit lookUpFinished(lookUpIds.at(i), lookUpIps.at(i), QString(),
                             I18n::text("symbisend.errors.connectionLost"));
-}
-
-// A reply that already failed is about to emit finished() by itself; aborting
-// it would make Qt set a second error ("QNetworkReplyImplPrivate::error:
-// Internal problem, this method must only be called once").
-void Discovery::abortReply(QNetworkReply *reply)
-{
-    if (reply->error() == QNetworkReply::NoError && !reply->isFinished())
-        reply->abort();
 }
 
 void Discovery::refresh()
@@ -628,9 +587,9 @@ void Discovery::startJob(JobKind kind, const QString &ip, int port, const QStrin
     url.setPort(port);
     url.setPath(QLatin1String("/api/localsend/v2/register"));
 
-    QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::ContentTypeHeader, QLatin1String("application/json"));
-    QNetworkReply *reply = m_nam->post(request, Json::serialize(m_device->toRegisterMap()));
+    HttpReply *reply = m_http->post(url, "application/json", Json::serialize(m_device->toRegisterMap()),
+                                    expectedFingerprint);
+    connect(reply, SIGNAL(finished()), this, SLOT(onReplyFinished()));
 
     Job job;
     job.kind = kind;
@@ -657,22 +616,6 @@ void Discovery::startJob(JobKind kind, const QString &ip, int port, const QStrin
         m_tickTimer.start();
 }
 
-void Discovery::onSslErrors(QNetworkReply *reply, const QList<QSslError> &errors)
-{
-    // LocalSend uses self-signed certificates: accept them if they are valid
-    // and, when answering a device, have the fingerprint it multicast.
-    QHash<QNetworkReply *, Job>::iterator job = m_jobs.find(reply);
-    const QString expected = job != m_jobs.end() ? job.value().expectedFingerprint : QString();
-    QString why;
-    if (!ClientIdentity::acceptPeer(errors, expected, &why)) {
-        qWarning() << "Discovery: certificate of" << reply->url().host() << "rejected:" << why;
-        if (job != m_jobs.end())
-            job.value().certRejected = true;
-        return; // the handshake fails, nothing is sent
-    }
-    reply->ignoreSslErrors();
-}
-
 static QString notFoundError(const QString &ip)
 {
     return I18n::text("symbisend.errors.noDeviceAt", I18n::args("ip", ip));
@@ -681,103 +624,33 @@ static QString notFoundError(const QString &ip)
 void Discovery::onScanTick()
 {
     const QDateTime now = QDateTime::currentDateTime();
-    QList<QNetworkReply *> expired;
-    for (QHash<QNetworkReply *, Job>::iterator it = m_jobs.begin(); it != m_jobs.end(); ++it) {
+    QList<HttpReply *> expired;
+    for (QHash<HttpReply *, Job>::iterator it = m_jobs.begin(); it != m_jobs.end(); ++it) {
         if (!it.value().timedOut && it.value().deadline < now) {
             it.value().timedOut = true;
             expired.append(it.key());
         }
     }
     // abort() emits finished() synchronously, so do it outside the iteration.
-    foreach (QNetworkReply *reply, expired)
-        abortReply(reply);
-
-    // A reply that neither finished nor could be aborted (it already had an
-    // error, see abortReply()) would hold its scan slot forever, and the scan
-    // - with the refresh button, which is disabled while scanning - would
-    // never end. Forget such jobs a while after their deadline, and delete
-    // the reply: deleting it (unlike abort()) sets no second error, and it
-    // releases the reply's connection, which would otherwise stay open for
-    // good - one more with every scan. Should it still report finished() in
-    // the meantime, onReplyFinished() only deletes it (again: harmless).
-    const QDateTime giveUp = now.addMSecs(-kStuckJobGraceMs);
-    QList<QNetworkReply *> stuck;
-    for (QHash<QNetworkReply *, Job>::const_iterator it = m_jobs.constBegin(); it != m_jobs.constEnd(); ++it) {
-        if (it.value().timedOut && it.value().deadline < giveUp)
-            stuck.append(it.key());
-    }
-    foreach (QNetworkReply *reply, stuck) {
-        const Job job = m_jobs.take(reply);
-        qWarning() << "Discovery:" << job.ip << job.protocol << "request never finished"
-                   << "(error" << int(reply->error()) << ") - giving up on it";
-        reply->deleteLater();
-        if (job.kind == ScanJob) {
-            --m_activeScanJobs;
-            ++m_scanDone;
-            emit scanProgressChanged();
-        } else if (job.kind == FavoriteJob) {
-            if (--m_activeFavoriteJobs == 0)
-                m_graceTimer.start();
-        } else if (job.kind == LookUpJob) {
-            emit lookUpFinished(job.lookUpId, job.ip, QString(), notFoundError(job.ip));
-        } else if (job.kind == AnnounceReplyJob) {
-            m_recentReplies.remove(job.announcer);
-        }
-    }
-    if (!stuck.isEmpty())
-        pumpScanQueue();
+    foreach (HttpReply *reply, expired)
+        reply->abort();
 
     if (m_jobs.isEmpty() && !m_scanning)
         m_tickTimer.stop();
 }
 
-// Errors that mean a TCP connection was made but the TLS handshake failed,
-// which is what a TLS ClientHello sent to a plain-HTTP server ends in.
-static bool looksLikePlainHttpServer(QNetworkReply::NetworkError error)
-{
-    switch (error) {
-    case QNetworkReply::SslHandshakeFailedError:
-    case QNetworkReply::RemoteHostClosedError:
-    case QNetworkReply::ProtocolFailure:
-    case QNetworkReply::UnknownNetworkError:
-        return true;
-    default:
-        return false;
-    }
-}
-
-// Our own connection went away (WLAN off / out of range): every further
-// request would fail the same way.
-//
-// Qt 4.7 and 4.8 have no NetworkSessionFailedError (that is Qt 5). Qt 4.8's
-// QNetworkReplyImpl reports a failed session as UnknownNetworkError with the
-// text "Network session error.", and a request made while the manager is
-// NotAccessible as UnknownNetworkError "Network access is disabled.". The
-// HTTP backend also uses UnknownNetworkError for socket errors it cannot map,
-// e.g. a TLS handshake answered by a plain-http server, so the code alone
-// says nothing; only these two texts (untranslated: we install no
-// translator) mean that our connection is gone.
-static bool isNetworkGone(QNetworkReply::NetworkError error, const QString &errorString)
-{
-    if (error == QNetworkReply::TemporaryNetworkFailureError)
-        return true;
-    return error == QNetworkReply::UnknownNetworkError
-            && (errorString == QLatin1String("Network session error.")
-                || errorString == QLatin1String("Network access is disabled."));
-}
-
 // No (LocalSend) server at that address: not worth logging during a scan.
-static bool isNothingThere(QNetworkReply::NetworkError error, bool timedOut)
+static bool isNothingThere(HttpReply::Error error, bool timedOut)
 {
-    return timedOut
-            || error == QNetworkReply::ConnectionRefusedError
-            || error == QNetworkReply::HostNotFoundError
-            || error == QNetworkReply::TimeoutError
-            || error == QNetworkReply::OperationCanceledError;
+    return timedOut || error == HttpReply::ConnectFailed || error == HttpReply::TimedOut
+            || error == HttpReply::Aborted;
 }
 
-void Discovery::onReplyFinished(QNetworkReply *reply)
+void Discovery::onReplyFinished()
 {
+    HttpReply *reply = qobject_cast<HttpReply *>(sender());
+    if (!reply)
+        return;
     reply->deleteLater();
     if (!m_jobs.contains(reply))
         return;
@@ -787,20 +660,15 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
     else if (job.kind == FavoriteJob)
         --m_activeFavoriteJobs;
 
-    QNetworkReply::NetworkError error = reply->error();
+    const HttpReply::Error error = reply->error();
+    // An error status is an answer to HttpReply, but no device to us.
+    const bool failed = error != HttpReply::NoError || reply->status() < 200 || reply->status() > 299;
 
-    // A failed session is reported as UnknownNetworkError, which on its own
-    // may also be a TLS handshake with a plain-http server; the error text
-    // (see isNetworkGone()) and the access manager's accessibility tell the
-    // two apart.
-    if (error != QNetworkReply::NoError
-            && (isNetworkGone(error, reply->errorString()) || !m_network->isOnline()
-                || m_nam->networkAccessible() == QNetworkAccessManager::NotAccessible)) {
+    if (error != HttpReply::NoError && !m_network->isOnline()) {
         // Don't start more requests (scan queue, http retries) on a dead
         // connection: each would just fail. NetworkManager reports offline
         // separately and stopAll() cleans up the rest.
-        qWarning() << "Discovery: network lost (" << int(error) << reply->errorString()
-                   << ", accessible" << int(m_nam->networkAccessible()) << ") - stopping scan";
+        qWarning() << "Discovery: network lost (" << reply->errorString() << ") - stopping scan";
         abortJobs();
         if (job.kind == LookUpJob)
             emit lookUpFinished(job.lookUpId, job.ip, QString(),
@@ -808,29 +676,20 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
         return;
     }
 
-    // Over https the peer's identity is its certificate's hash (the spec:
-    // the body's fingerprint is "ignored in HTTPS mode"). Checked again here,
-    // not only in onSslErrors(): a reused kept-alive connection has none.
-    QString certFingerprint;
-    if (error == QNetworkReply::NoError && job.protocol == QLatin1String("https")) {
-        certFingerprint = ClientIdentity::peerFingerprint(reply);
-        if (certFingerprint.isEmpty()) {
-            qWarning() << "Discovery:" << job.ip << "answered over https without a certificate - ignored";
-            job.certRejected = true;
-        } else if (!job.expectedFingerprint.isEmpty()
-                   && certFingerprint != job.expectedFingerprint.toUpper()) {
-            qWarning() << "Discovery:" << job.ip << "certificate fingerprint mismatch: expected"
-                       << job.expectedFingerprint.toUpper() << "got" << certFingerprint << "- ignored";
-            job.certRejected = true;
-        }
-        if (job.certRejected)
-            error = QNetworkReply::SslHandshakeFailedError;
+    // A certificate is refused, and nothing sent, if it is invalid or, when
+    // answering a device, not the one with the fingerprint it multicast.
+    if (error == HttpReply::CertificateRejected) {
+        qWarning() << "Discovery: certificate of" << job.ip << "rejected:" << reply->errorString();
+        job.certRejected = true;
     }
+    // Over https the peer's identity is its certificate's hash (the spec:
+    // the body's fingerprint is "ignored in HTTPS mode").
+    const QString certFingerprint = reply->peerFingerprint();
 
     QString fingerprint; // of the device that answered
-    if (error == QNetworkReply::NoError) {
+    if (!failed) {
         bool ok = false;
-        QVariantMap map = Json::parseObject(reply->readAll(), &ok);
+        QVariantMap map = Json::parseObject(reply->body(), &ok);
         if (ok && !certFingerprint.isEmpty())
             map.insert(QLatin1String("fingerprint"), certFingerprint);
         if (ok)
@@ -866,15 +725,16 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
     } else if (job.certRejected) {
         // Logged already; no http retry, no UDP answer.
     } else if (job.kind != AnnounceReplyJob && job.protocol == QLatin1String("https")
-               && !job.timedOut && looksLikePlainHttpServer(error)) {
-        // Something answered, but not with TLS: probably a LocalSend instance
+               && !job.timedOut && error == HttpReply::HandshakeFailed) {
+        // Something is there, but doesn't speak TLS: probably a LocalSend instance
         // with encryption disabled. Retry over HTTP with the same lookup ID.
         startJob(job.kind, job.ip, job.port, QLatin1String("http"), job.expectedFingerprint,
                  job.udpFallback, job.announcer, job.lookUpId);
         return;
     } else if (!isNothingThere(error, job.timedOut) || job.kind != ScanJob) {
-        qDebug() << "Discovery:" << job.ip << job.protocol << "failed:" << int(error)
-                 << reply->errorString();
+        qDebug() << "Discovery:" << job.ip << job.protocol << "failed:"
+                 << (error == HttpReply::NoError ? QString::fromLatin1("status %1").arg(reply->status())
+                                                 : reply->errorString());
     }
 
     // The burst covers peers that aren't ready yet: let its next message try
@@ -883,7 +743,7 @@ void Discovery::onReplyFinished(QNetworkReply *reply)
         m_recentReplies.remove(job.announcer);
 
     if (job.kind == AnnounceReplyJob && job.udpFallback && !job.certRejected
-            && error != QNetworkReply::NoError) {
+            && failed) {
         // The announcing peer told us its protocol, so there is no point in
         // switching it (the official app does not either). Fall back to UDP.
         replyViaUdp();
