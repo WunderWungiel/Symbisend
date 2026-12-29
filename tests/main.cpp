@@ -9,6 +9,7 @@
 
 #include "tlsrandom.h"
 #include "tst_httpbody.h"
+#include "tst_httpclient.h"
 #include "tst_identity.h"
 #include "tst_tls.h"
 
@@ -39,6 +40,8 @@ int main(int argc, char *argv[])
     failed += run(&httpBody, argc, argv);
     TestIdentity identity;
     failed += run(&identity, argc, argv);
+    TestHttpClient httpClient;
+    failed += run(&httpClient, argc, argv);
 
     QFile::remove(QSettings().fileName());
     QDir().rmdir(dir + QLatin1String("/Symbisend"));
